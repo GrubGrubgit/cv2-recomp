@@ -218,3 +218,9 @@
 - Proven live (pw_talkb: walk east + B every 30f): $86C7 fires fr1703-1719 (mid-town $35 pass), B-tap fr1720 -> LCE36 $3F=$FF fr1721 -> text $7F=$38 renders ($7A 01->04->08, $7C cursor 00->03...), B fr1750 advances/closes; second dialog fr1850. $2E wall NPC is 152px away at clamp (dx=$98) -> never in range; talkdense/contact failures explained (no B in window / out of range). Items NOT needed ($40=0 villager still dialogs via B).
 - Mining: b3 892E (B-whip path) + b7 CE17 DB6C DC80 DC83 EB99 EBF5 EC28 EC37 EE51 EE54 EE59 EF22 EF25 EF7D (dialog driver/text engine); cv2-disasm 5e24d68, 9/9 + ROM-PARITY-OK. Tentries 906F/8F7D/DED8 manually seeded (direct-JMP tails the miner can't see).
 - NEXT: full talk session (every villager, all pages via B-advance, both towns) for max dialog coverage; east exit (ferryman? $2C vertical?); death path (night $17 actors harmless so far - need overworld enemies); mansions.
+
+## Mining round 14 (2026-12-03, talkpure kneel paths; items/contact +0; spawn correction)
+- talkpure (pw entry + Up-taps + Down-kneels + dwells): b3 8787/8795 (Down-kneel: $0324+=4/LD3C0 then $03D8=03 kneel-state set, beside 87A2 stair check). items0-4 (full-item passwords $91=$7F/$4A=$7F/$92=$0F), talkitems (Up sweeps), contact (button matrix at wall) all +0. cv2-disasm 3965b67, 9/9 + ROM-PARITY-OK.
+- CORRECTION: title path ALSO spawns west X=0000 (talkdense fr1325 X=0000 walking east; baseline parks at 0300 by fr2650). Round 11 and 12 notes saying title spawns at 0x0300 east end were wrong (that is where the walk tape ENDS). Both towns: west spawn, east clamp, same cage.
+- items0-4 spawn identical except $434 = 00..04: $434 does NOT warp area (it is the text-id shown on pause page $08). NPC at spawn is slot7=$35 only (slot6 villager arrives later).
+- NEXT: jovatalk (title path + B/30f east walk + west return + slow-B tail, 9800f, runs into nightfall ~7500) for Jova dialog + night-actor talk coverage; then east-exit hunt.
