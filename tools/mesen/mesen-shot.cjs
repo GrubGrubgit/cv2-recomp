@@ -15,7 +15,7 @@ async function main() {
   for (const ln of fs.readFileSync(tapePath, "utf8").split("\n")) {
     const t = ln.trim(); if (!t || t[0] === "#") continue;
     const p = t.split(/\s+/); if (p.length < 2) continue;
-    const fr = parseInt(p[0], 10), mk = parseInt(p[1], 0);
+    const fr = parseInt(p[0], 10), mk = parseInt(p[1], 16);
     if (!isNaN(fr) && !isNaN(mk)) runs.push([fr, mk]);
   }
   runs.sort(function(a,b){return a[0]-b[0];});

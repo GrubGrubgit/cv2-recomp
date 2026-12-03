@@ -61,7 +61,7 @@ async function main() {
     const parts = t.split(/\s+/);
     if (parts.length < 2) continue;
     const fr = parseInt(parts[0], 10);
-    const mk = parseInt(parts[1], 0);
+    const mk = parseInt(parts[1], 16);
     if (isNaN(fr) || isNaN(mk)) continue;
     runs.push([fr, mk]);
   }
