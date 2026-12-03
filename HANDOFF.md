@@ -55,3 +55,49 @@
 - Banks 2/5/6 still dark. East X=0300 block unresolved (C writers:
   b1 92E9, b3 848E/87F9/881A, b4 ADAF,
   b7 C237/C2AA/CE9F/CF0E/D000/D121/D7DD).
+
+## Mining round 4 (2026-12-03, east-wall siege)
+- X clamp decoded (bank3 838A): L841A clears 2/3 when X_hi == LD418 Y
+  (room-max-1 from (0) bank-2 data); west clamp clears all at 4<0.
+- Screen-edge transition (8449): 48 >=  or < 0 with 7.7 -> C=08
+  (845A; C=09 vertical room / C=0B vertical region via F/1).
+- Scroll (48) advances via 8437 only when collision probe LD3AC passes;
+  probe (D3AC bank7: pt = screen + offset) reads block solidity via E979.
+- Input dispatch (8723): &0 -> 892B (B = whip, state 04), &0 ->
+  88D9 (A = jump: /data/data/com.termux/files/usr/bin/sh446=1, state 02). (Earlier A/B attributions corrected.)
+- /data/data/com.termux/files/usr/bin/sh02C RAM-map values: 00 lives-trig 01 lives 02 loading 03 none 04 day/night
+  05 fade 06 black 07 fade-in 08 horiz-room 09 vert-room 0A horiz-region
+  0B vert-region. /data/data/com.termux/files/usr/bin/sh053-54 Simon room X, /data/data/com.termux/files/usr/bin/sh348 Simon screen X (=obj0 prop4),
+  /data/data/com.termux/files/usr/bin/sh3D8 Simon state, /data/data/com.termux/files/usr/bin/sh446 jump-rising, /data/data/com.termux/files/usr/bin/sh748 mode (08 title, 05 game).
+- East wall (X=0300, screen ; symmetric west 7): tall solid (house/fence
+  tiles NT0c24-28/NT1c0-7) blocks probe at all reachable heights; jump1
+  advanced scroll E->, jump2 ->, jump3 stuck at . Whip x3 fires
+  (892B) but breaks nothing; kneel (st 03) + kneel-whip OK, Up/Down/Select/B
+  dead, Up-alone no door. OPEN gameplay question (fence may need event/item).
+- Only 1 NPC in town (slot7 ai=E at screen 0). Talk control untested.
+- Tooling: work/cv2-zp.py (zp-scan, NOTE: 3-byte absolute ops with low byte
+  match are false positives), work/cv2-abs.py, cv2-bytes.py, cv2-snapslice.py,
+  cv2-simon.py, cv2-frameslice.py, cv2-dstbank.py (bank of edge dst),
+  cv2-view2.py/cv2-nt*.py (ASCII NT renders), cv2-pc.py (snap PCs).
+
+## Mining round 5 (2026-12-03, password entry)
+- C4AF gate corrected: Start path needs  EVEN (bne on odd), not odd.
+- Title menu C328: 3 option (Select toggles), Start -> C390: 3==0 fade/new
+  game (8=/data/data/com.termux/files/usr/bin/shF), else password editor (9 advances to AAA2 bank4).
+- Password editor mined: AAA2 stub + AB0C handler (/data/data/com.termux/files/usr/bin/sh4EF cursor, /data/data/com.termux/files/usr/bin/sh4F1//data/data/com.termux/files/usr/bin/sh4F4
+  letters via ABA3/ABF9/ABBD cursor-pos; A=LAB67 confirm, B=LAB3F place /
+  4/5 LR, dirs move cursor). Valid-password crafting parked (needs
+  checksum RE in ABBD subtree or external password).
+- Mode var /data/data/com.termux/files/usr/bin/sh748 (00 boot/08 title+menu/05 game); /data/data/com.termux/files/usr/bin/sh119 auto-08 (not an opt).
+- Tentries now ~ b0:106+ b1:26+3 b3:46+31 b4:4+2 b7:299+30 (842F/842C/87A2/
+  87BD/8886/88A7/D42D/D436/D453...). 9/9 + ROM-PARITY-OK (91ed0db).
+
+## Eng twin BLOCKED (2026-12-03, newintro hangs in tracer)
+- Eng ROM (newintro feature) spins bank0  to fr182 (NMI on), then bank6
+  011 (NMI OFF via 000=/data/data/com.termux/files/usr/bin/sh0) and never returns: 80A0 loop waits B.0
+  (only set B=1 in  PPU-synced region), 816D polls STALE  (no pad
+  reads in bank6: no 016 access), NMI dead so 0/1 frozen.
+- Early Starts (fr250/400) do not unstick. 20k-frame run launched to rule out
+  a merely-long intro. If still stuck: tracer PPU/pad fidelity gap OR hack
+  bug; eng mining needs intro bypass (no savestates) or lift-side pad model.
+- Eng disasm stays unseeded (b1 19.2/b3 21.8/b5 3.3/b6 8.7/b7 55.9) until then.
