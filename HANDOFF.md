@@ -136,3 +136,19 @@
   title/game reachability stays open. Pad polling IS alive during the
   intro (fixed-bank callers: a held Up tracked in $F1/$F3/$F5), so
   input-gated exits remain testable with correctly-mapped buttons.
+
+## Eng twin seeded (2026-12-03, cv2-disasm b9401c1)
+- Fresh-mined ALL eng edges (58M recs, diag+early+wait+play+w2000+w8081+
+  long20k) into a clean dir: ONLY diag.edge contributed (4 bank0 + 8269 +
+  10 bank7); every other trace adds +0 (same intro paths, deterministic).
+  Of the 15 eng-fired entries, 12 are already in the base set (shared boot
+  code); only 3 are eng-new: 8269 (bank6 intro loop) + C1B4/C45C (bank7).
+- work/tentries-eng/ was base-seeded + eng-mined (intro-only traces cannot
+  fire gameplay entries). tentries-cv-eng/ = that set (base entries are
+  PROVISIONAL for eng where the translation shifted bytes; parity is the
+  validator, and eng gameplay traces will confirm them once the intro
+  exit is found). Seeded rebuild: 9/9 PARITY-OK + ROM-PARITY-OK (b0 19.0
+  b1 20.8 b3 23.7 b4 10.8 b5 3.3 b6 8.7 b7 61.9). info-cv-eng/ regen committed.
+- NEXT: intro-exit hunt (script-opcode vs outside-mask input) for eng
+  title/game reachability; then base gameplay mining (east block, NPC
+  talk, death paths, mansions) and tracer->lift port per plan.
