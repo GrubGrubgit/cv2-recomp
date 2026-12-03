@@ -170,3 +170,9 @@
 - Movement lock = OPEN MENUS eating inputs: Select opens item/status menu, Start opens pause (Fxxx code every frame, m748=FF). Tapes never closed them. Menu-close (re-press) untested.
 - $7B=05/$7C=$27 set ~f7000 pre-night: likely night enemy-spawn prep, NOT dialog (unverified).
 - NEXT: menu-close test (Select/Start re-press after open); night-enemy contact (walk far at night -- enemies should spawn, death path); then east exit / death / mansions per plan, tracer->lift port.
+
+## Pause exit found: DOWN closes pause (2026-12-03, menuclose tapes)
+- menuclose.tape (pause via Start@2420, then Start@2600 + Select taps + walk): Start re-press and Select do NOT close pause (m748 stays FF to 5000; Simon still drifts to the X=0300 clamp on held Right while paused, s348 80->96->d8). +3 bank7 entries (F485/F54D/F550) from the long pause dwell -- cv2-disasm af83af7, 9/9 + ROM-PARITY-OK.
+- menuclose2.tape (pause via Start@2420, then B@2600 / A@2800 / Select@3000 / Start@3200 / Up@3400 / Down@3600, walk@4000): B/A/Select/Start/Up all ignored; Down@3600 exits pause (m748 FF->00 by 3650, $18 stays 05), Right@4000 walks 02B4->0300 clamp. Pause exit = DOWN, isolated cleanly (+0 new entries; resume path already mined).
+- Post-pause m748=00 is walkable gameplay (same as post-freeze 00); 05-vs-00 semantics still open. Pause code executes in the bank-0 window (final PC=$96CD bank=0 in both runs) but adds no bank0 JMP-ind entries.
+- NEXT: Select item-menu open/close mapping; night-enemy contact (death path); east exit / mansions; tracer->lift port.
