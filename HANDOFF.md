@@ -45,8 +45,8 @@
   cv2-disasm 84c717e (+a37aa45 info regen). 9/9 + ROM-PARITY-OK both.
 
 ## Mining round 3 (2026-12-03, night run)
-- 12k idle run (t_night): night falls ~hr18 (/data/data/com.termux/files/usr/bin/sh082 00->01, type 04), but
-  Jova town spawns no enemies; hp untouched; area /data/data/com.termux/files/usr/bin/sh300=03, region /data/data/com.termux/files/usr/bin/sh030=00.
+- 12k idle run (t_night): night falls ~hr18 ($082 00->01, type 04), but
+  Jova town spawns no enemies; hp untouched; area $300=03, region $030=00.
 - night.edge censused (19.5M recs, 375 distinct): merged ty3>=2 + ty4>=5
   (ty4 dsts are executed RTS landings = code by definition; safe entries).
   b0:106 b1:26 b3:46 b4:4 b7:299. Coverage: b0 17.7 b1 16.7 b3 15.7
@@ -64,11 +64,11 @@
 - Scroll (48) advances via 8437 only when collision probe LD3AC passes;
   probe (D3AC bank7: pt = screen + offset) reads block solidity via E979.
 - Input dispatch (8723): &0 -> 892B (B = whip, state 04), &0 ->
-  88D9 (A = jump: /data/data/com.termux/files/usr/bin/sh446=1, state 02). (Earlier A/B attributions corrected.)
-- /data/data/com.termux/files/usr/bin/sh02C RAM-map values: 00 lives-trig 01 lives 02 loading 03 none 04 day/night
+  88D9 (A = jump: $446=1, state 02). (Earlier A/B attributions corrected.)
+- $02C RAM-map values: 00 lives-trig 01 lives 02 loading 03 none 04 day/night
   05 fade 06 black 07 fade-in 08 horiz-room 09 vert-room 0A horiz-region
-  0B vert-region. /data/data/com.termux/files/usr/bin/sh053-54 Simon room X, /data/data/com.termux/files/usr/bin/sh348 Simon screen X (=obj0 prop4),
-  /data/data/com.termux/files/usr/bin/sh3D8 Simon state, /data/data/com.termux/files/usr/bin/sh446 jump-rising, /data/data/com.termux/files/usr/bin/sh748 mode (08 title, 05 game).
+  0B vert-region. $053-54 Simon room X, $348 Simon screen X (=obj0 prop4),
+  $3D8 Simon state, $446 jump-rising, $748 scratch (08 title, 05 game; NOT mode -- see correction below).
 - East wall (X=0300, screen ; symmetric west 7): tall solid (house/fence
   tiles NT0c24-28/NT1c0-7) blocks probe at all reachable heights; jump1
   advanced scroll E->, jump2 ->, jump3 stuck at . Whip x3 fires
@@ -83,20 +83,17 @@
 ## Mining round 5 (2026-12-03, password entry)
 - C4AF gate corrected: Start path needs  EVEN (bne on odd), not odd.
 - Title menu C328: 3 option (Select toggles), Start -> C390: 3==0 fade/new
-  game (8=/data/data/com.termux/files/usr/bin/shF), else password editor (9 advances to AAA2 bank4).
-- Password editor mined: AAA2 stub + AB0C handler (/data/data/com.termux/files/usr/bin/sh4EF cursor, /data/data/com.termux/files/usr/bin/sh4F1//data/data/com.termux/files/usr/bin/sh4F4
+  game (8=$F), else password editor (9 advances to AAA2 bank4).
+- Password editor mined: AAA2 stub + AB0C handler ($4EF cursor, $4F1/$4F4
   letters via ABA3/ABF9/ABBD cursor-pos; A=LAB67 confirm, B=LAB3F place /
   4/5 LR, dirs move cursor). Valid-password crafting parked (needs
   checksum RE in ABBD subtree or external password).
-- Mode var /data/data/com.termux/files/usr/bin/sh748 (00 boot/08 title+menu/05 game); /data/data/com.termux/files/usr/bin/sh119 auto-08 (not an opt).
+- Mode var $748 (00 boot/08 title+menu/05 game); $119 auto-08 (not an opt). CORRECTED: real mode var is $0018 (00 boot/01 password/08 title/05 game); $748 is $0700-page scratch (see correction section).
 - Tentries now ~ b0:106+ b1:26+3 b3:46+31 b4:4+2 b7:299+30 (842F/842C/87A2/
   87BD/8886/88A7/D42D/D436/D453...). 9/9 + ROM-PARITY-OK (91ed0db).
 
 ## Eng twin BLOCKED (2026-12-03, newintro hangs in tracer)
-- Eng ROM (newintro feature) spins bank0  to fr182 (NMI on), then bank6
-  011 (NMI OFF via 000=/data/data/com.termux/files/usr/bin/sh0) and never returns: 80A0 loop waits B.0
-  (only set B=1 in  PPU-synced region), 816D polls STALE  (no pad
-  reads in bank6: no 016 access), NMI dead so 0/1 frozen.
+- Eng ROM (newintro feature) runs with NMI on to fr182, then bank6 $8011 kills NMI (STA $2000=0) and never returns: the $80A0 loop waits on a PPU-synced bit that never arrives, $816D polls stale pad RAM (no $4016 reads in bank6), NMI dead so pad RAM frozen. (Early theory; corrected + superseded by the Mesen verdict below. NOTE: repaired 2026-12-03 after shell-expansion garbled the $addr tokens.)
 - Early Starts (fr250/400) do not unstick. 20k-frame run launched to rule out
   a merely-long intro. If still stuck: tracer PPU/pad fidelity gap OR hack
   bug; eng mining needs intro bypass (no savestates) or lift-side pad model.
@@ -152,3 +149,24 @@
 - NEXT: intro-exit hunt (script-opcode vs outside-mask input) for eng
   title/game reachability; then base gameplay mining (east block, NPC
   talk, death paths, mansions) and tracer->lift port per plan.
+
+## Mode-var correction (2026-12-03, talk-hunt instrumentation)
+- $0018 is the real mode var (00 boot / 01 password / 08 title / 05 game; proven by title->game diff where ONLY $0018+$0748 matched 08->05, then $0018 stayed 05 through the freeze). Earlier notes calling $748 the mode var are corrected.
+- $748 is $0700-page scratch (05 gameplay / 00 item-menu-or-interaction / FF pause; semantics still open), accessed via indexed xx 00 07 in prg4 (A412...) and prg7 (C7B5...F758) -- static scan for 48 07 finds nothing. Eng-verdict $748 observations (00->FF at f1110, FF phase, 08 never reached) are values of this scratch byte, not mode transitions.
+
+## Mining round 6 (2026-12-03, stop/Up variants)
+- Tapes talk6/talk7 (+stop/Up variants): bank3 876A (walk-resume) + bank7 D4B3 (kneel/probe at wall) mined. cv2-disasm 34b4bba. 9/9 + ROM-PARITY-OK.
+
+## Mining round 7 (2026-12-03, talk5/talk8/talk13)
+- talk5 (leftward Up walk): bank1 8F5F + bank7 DE74/E013 (villager AI).
+- talk8 (button mash -> Start@2420 opens PAUSE): 40 new bank7 Fxxx entries (EFAA EFB5 EFB8 EFCB F001 F04F F0CF F182 F189 F18E F1CB F1D0 F1D6 F1D9 F1ED F2ED F30A F30F F316 F32F F33A F33F F342 F345 F36A F36D F396 F3A5 F3A8 F3AD F3C2 F3D1 F3D4 F3D9 F5D3 F617 F62A F62E F79A F79D) firing every frame while paused.
+- talk13 (night walk, night falls ~f7500, $82 00->01): bank1 +9 (86A2 883F 8F8C 8F94 8F99 8F9E 8FA1 8FA4 8FA7), bank3 +6 (84F8 8501 8658 8662 866B 866E), bank7 +13 (C671 C677 C67D C682 D381 D388 D38D D390 D39D D3AB DCCF DEB6 E02D).
+- cv2-disasm 8fbbf47. 9/9 + ROM-PARITY-OK.
+
+## Talk hunt (OPEN, 2026-12-03, 8+ tracer runs, traps=0)
+- No dialog in any run (bank4 dialog engine never fires, $7C stays 00 except talk13 $7C=$27 ~f7000 which is night-spawn state, not dialog).
+- Geometry mapped: wall NPC (ai=$2E) world X~0x2C0 (12px right of X=0x2B4 stop point); day villagers ai=$35. Contact + Up/A/B/Select/Down/facing/standing/walking, dense 5-8px Up sweeps through the NPC, night walk -- all fail.
+- Freeze bisected (talk6/7/8/11): A-jump landing adjacent to NPC (X=0x2B4) flips m748 05->00 + bumps NPC Ycam F2->E8; Up-only (talk10) and long standstill (talk9) innocent; B-whip innocent (talk7). Simon still walks after (talk11) unless menus opened.
+- Movement lock = OPEN MENUS eating inputs: Select opens item/status menu, Start opens pause (Fxxx code every frame, m748=FF). Tapes never closed them. Menu-close (re-press) untested.
+- $7B=05/$7C=$27 set ~f7000 pre-night: likely night enemy-spawn prep, NOT dialog (unverified).
+- NEXT: menu-close test (Select/Start re-press after open); night-enemy contact (walk far at night -- enemies should spawn, death path); then east exit / death / mansions per plan, tracer->lift port.
