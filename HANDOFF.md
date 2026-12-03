@@ -37,3 +37,21 @@
 - Tentries seeded from trace (ty3 dsts + unmatched RTS, count>=2):
   b0:42 b1:13 b3:14 b4:4 b7:95. Coverage: b0 17.4 b1 16.1 b3 13.9
   b4 9.3 b7 63.0. Banks 2/5/6 still dark (data or unreached).
+
+## Mining round 2 (2026-12-03, button probes merged)
+- Attack/jump/button/menu/start probes: A=whip (slot AI=0C), east block
+  X=0300 (programmed clamp), west X=0000, Up/Down/Select do not pass it.
+- Tentries merged (ty3>=2): b0:43 b1:17 b3:25 b4:4 b7:123.
+  cv2-disasm 84c717e (+a37aa45 info regen). 9/9 + ROM-PARITY-OK both.
+
+## Mining round 3 (2026-12-03, night run)
+- 12k idle run (t_night): night falls ~hr18 (/data/data/com.termux/files/usr/bin/sh082 00->01, type 04), but
+  Jova town spawns no enemies; hp untouched; area /data/data/com.termux/files/usr/bin/sh300=03, region /data/data/com.termux/files/usr/bin/sh030=00.
+- night.edge censused (19.5M recs, 375 distinct): merged ty3>=2 + ty4>=5
+  (ty4 dsts are executed RTS landings = code by definition; safe entries).
+  b0:106 b1:26 b3:46 b4:4 b7:299. Coverage: b0 17.7 b1 16.7 b3 15.7
+  b4 9.3 b7 64.3. cv2-disasm 1d7d22d. 9/9 + ROM-PARITY-OK.
+- Miner committed as tools/re/mine_edges.py (idempotent, +0 rerun verified).
+- Banks 2/5/6 still dark. East X=0300 block unresolved (C writers:
+  b1 92E9, b3 848E/87F9/881A, b4 ADAF,
+  b7 C237/C2AA/CE9F/CF0E/D000/D121/D7DD).
