@@ -101,3 +101,38 @@
   a merely-long intro. If still stuck: tracer PPU/pad fidelity gap OR hack
   bug; eng mining needs intro bypass (no savestates) or lift-side pad model.
 - Eng disasm stays unseeded (b1 19.2/b3 21.8/b5 3.3/b6 8.7/b7 55.9) until then.
+
+## Mesen harness + eng-twin verdict (2026-12-03)
+- Harness: tools/mesen/mesen-run.cjs (node) + README. Boots a ROM in
+  work/mesen-wasm/mesen.js (libretro shim, source work/mesen-wasm-frontend.cpp),
+  expands run-list tapes (fr mask, first line = initial state, mask bits ==
+  mesen_setpad bits: A=01 B=02 Sel=04 Start=08 Up=10 Dn=20 L=40 R=80), steps
+  N frames, dumps RAM probes + framebuffer hashes + RAM snaps (+JSON).
+  Limits: 2KB RAM + framebuffer + audio + savestates only (no VRAM, no CPU
+  PC, no mapper state). In-repo, reusable for stage-5 A/B. First job done.
+- Eng verdict (Mesen as independent HW oracle, agrees with cv2trace): the
+  newintro turns NMI OFF (STA $2000=0 at eng-bank6 $800E) and runs a
+  hand-rolled $2002-poll cinematic reading script bytes from CHR via
+  $2006/$2007 ($A2B6; ptr $56/$57; byte->$7A; $80D0 dispatches: BMI
+  extended, else $8176 text render). Tracer parks at nmis=182 for the same
+  reason (NMI-wall-indexed) -- NOT a tracer fidelity gap.
+- Skip path decoded (eng bank6): $816D checks $F5 & $30. $F5 holds GAME
+  bits (bit-reversed vs tape), so mask $30 = tape Start/Select, NOT tape
+  Up/Down. On match it unwinds the whole intro (LDX $7D/TXS/RTS, $7D saved
+  at $80B7 entry) back to the boot continuation (STA $2000/$2001, JSR $ECD7
+  trampoline) -- which REPLAYS the intro. Mesen proof: Start@300 ($F5=$10
+  observed) -> black screen ~180f -> intro restarts from boot state ($7E=0,
+  same hash sequence, $53 climbs 0->143 again). Start@1500 (in $748=FF
+  phase) also restarts. Up/Down taps ignored (game-bit mismatch).
+- 100k zero-input run: screen alive all the way (19455 hash changes),
+  $748 00->FF at f1110, $53 parks at 143 (~f900+), title ($748=08) NEVER
+  reached. Reference [+Map] prepatch build (downloads dir, reference-only,
+  never enters pipeline) plays a FRAME-HASH-IDENTICAL intro, so this is
+  config-independent hack behavior, not an MMC1-build bug.
+- OPEN (eng mining): the real intro exit (if any) is still unknown --
+  candidates are a script opcode in the $A2B6 stream or an input outside
+  $816D's mask. Eng mining does NOT need the exit: the intro itself
+  executes (mine eng/*.edge into tentries-cv-eng for bank6 coverage);
+  title/game reachability stays open. Pad polling IS alive during the
+  intro (fixed-bank callers: a held Up tracked in $F1/$F3/$F5), so
+  input-gated exits remain testable with correctly-mapped buttons.
