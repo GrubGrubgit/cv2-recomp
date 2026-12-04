@@ -93,3 +93,11 @@ not copied verbatim, because CV2 code shapes differ.
 - vec-cv7.txt self-targets; enumerate targets from traces next.
 - Explicitly NOT EXCLed: reachable-now-clean D208/LD905/EE03/D80D groups;
 - dead C904/CB03/F803/FB04/FC04/FE03/FD15 groups keep honest traps.
+
+## Stage 4: C5BB dispatch enumerated from traces (2026-12-04)
+- JSR-site-paired C5D6 ty3 edges over title+menu+gameplay tapes (6695 dispatches: 2043+1241+2059+1352, exact 1:1 JSR pairing).
+- C1B9: C1F2 C1FF C232 C328 C3C2 CC24 | CC37: CC54 CC7E CC9A CDD5 (all validate against static inline tables).
+- Switchable-bank callers: bank1 81D0 -> 8F50, bank3 81C7 -> 8723 8970 (trap stubs until banks 1/3 lift).
+- DA08 unobserved in every trace (jmp goes to RAM 03A2 trampoline); self-target trap kept, honest.
+- ADDRMAP from kept snip (gen_addr.py) makes vec cases call real b7_entry_* functions. Relift RC=0, same 11 honest gaps.
+- Left: D83F/D988/EBxx/ECxx/EFxx tables need door/night/deep-gameplay traces (long tapes, trace cost high).

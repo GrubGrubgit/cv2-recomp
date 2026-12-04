@@ -1,6 +1,8 @@
 # vec-cv7.txt: CV2 bank7 JMP-indirect sites.
-# 0000 = C5BB stack trampoline (pops retaddr, dispatches via inline table) -- DYNAMIC, resolve via tracer.
-# DA08 = SMC vector (LDA08 := *+1, runtime-patched operand bytes) -- DYNAMIC, resolve via tracer.
-# Self-target 0000/DA08 forces trap-stub emission until real targets are enumerated. Do NOT treat as real flow.
-0000 7 0000
+# 0000 = C5BB stack trampoline (pops retaddr, dispatches via inline table).
+# Enumerated 2026-12-04 from C5D6 ty3 edges over title+menu+gameplay tapes (JSR-paired).
+# DA08 unobserved in all traces to date; self-target keeps honest trap stub.
+0000 7 C1F2 C1FF C232 C328 C3C2 CC24 CC54 CC7E CC9A CDD5
+0000 1 8F50
+0000 3 8723 8970
 DA08 7 DA08
