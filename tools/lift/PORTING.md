@@ -108,3 +108,10 @@ not copied verbatim, because CV2 code shapes differ.
 - New xbank: b1 829A 83CC | b3 8975 89A8 89CD 8A22 8A47 8A52 8AD9 | b4 AAA5-site AAC6 AABE AB0C AD16 AD47 (door-transition cluster).
 - New firing sites: bank7 EBB1 EBF8 EC3E EF55 + bank4 AAA5. Still unfired: D83F D988 EBC8 EBDD EC0D EC55 EF30.
 - DD10 (DA08 vector) zero hits in all 10 tapes; trap kept. vec now 45 targets; relift RC=0, same 11 gaps; 28 fixed cases call real fns.
+
+## Stage 6: boss/combat/password tapes (2026-12-04)
+- 6 more tapes (t_night/flamekill/eatthrow/pw_equip/room7x/pw_91_20/bottup; 16 total, ~500K dispatches).
+- New fixed: C289 C2C7 (C1B9 table), D83B D92E (D83F: edge entries), D9B5 (D988: A=9, 2827x in flamekill).
+- New xbank: b1 826F 8F8C 840F 905A | b3 8A0E. All hex verified against static tables/ROM.
+- Unfired after 16 tapes: EBC8 EBDD EC0D EC55 EF30 (likely rare-state or dead; honest traps stand).
+- DD10 zero hits in all 16 tapes. vec now 55 targets; relift RC=0, same 11 gaps; all 34 b7 cases real fns (incl. LD83B).
