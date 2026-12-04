@@ -101,3 +101,10 @@ not copied verbatim, because CV2 code shapes differ.
 - DA08 unobserved in every trace (jmp goes to RAM 03A2 trampoline); self-target trap kept, honest.
 - ADDRMAP from kept snip (gen_addr.py) makes vec cases call real b7_entry_* functions. Relift RC=0, same 11 honest gaps.
 - Left: D83F/D988/EBxx/ECxx/EFxx tables need door/night/deep-gameplay traces (long tapes, trace cost high).
+
+## Stage 5: long-tape enumeration (2026-12-04)
+- 6 more tapes (doorway2/doorall/nightfight/pausesb/selectmenu/merchat/t_attack; 10 total, ~200K dispatches).
+- New fixed: D03A CEA2 CEB8 CECF CEF4 (CC37 table), EB96 EE51 EE8F EE96 EF22 EF66 EF7A EFD6 F3E7 (EBB1: 9/9 entries firing), EC28 (EBF8), EFAA F2ED F3FB (EF55: 7/7 firing).
+- New xbank: b1 829A 83CC | b3 8975 89A8 89CD 8A22 8A47 8A52 8AD9 | b4 AAA5-site AAC6 AABE AB0C AD16 AD47 (door-transition cluster).
+- New firing sites: bank7 EBB1 EBF8 EC3E EF55 + bank4 AAA5. Still unfired: D83F D988 EBC8 EBDD EC0D EC55 EF30.
+- DD10 (DA08 vector) zero hits in all 10 tapes; trap kept. vec now 45 targets; relift RC=0, same 11 gaps; 28 fixed cases call real fns.
