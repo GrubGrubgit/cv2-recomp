@@ -172,7 +172,7 @@ LOAD_OPS |= set(['lax', 'las'])
 STORE_OPS |= set(['sax'])
 LOAD_SWAP_OPS |= set(['lax']) | UNO_RMW
 IMP2 = set(['tax', 'tay', 'txa', 'tya', 'tsx', 'txs', 'inx', 'dex', 'iny', 'dey', 'clc', 'sec', 'cli', 'sei', 'cld', 'sed', 'clv', 'nop'])
-_KNOWN_CYC = LOAD_OPS | STORE_OPS | RMW_OPS | IMP2 | set(['cpx', 'cpy', 'bit', 'pha', 'php', 'pla', 'plp']) | set(['axs', 'sbx', 'shx', 'shy'])
+_KNOWN_CYC = LOAD_OPS | STORE_OPS | RMW_OPS | IMP2 | set(['cpx', 'cpy', 'bit', 'pha', 'php', 'pla', 'plp']) | set(['axs', 'sbx', 'shx', 'shy', 'alr'])
 def cyc_pre(op, arg):
     if op in BR or op in ('jsr', 'jmp', 'rts', 'rti'):
         return []
@@ -387,6 +387,7 @@ IMP2GAP = set(['$1A','$3A','$5A','$7A','$DA','$FA'])
 DOPZPGAP = set(['$04','$44','$64'])
 DOPZXGAP = set(['$14','$34','$54','$74','$D4','$F4'])
 DOPIGAP = set(['$80','$82','$89','$C2','$E2'])
+SBCBGAP = set(['$EB'])
 TOPABSGAP = set(['$0C'])
 TOPIXGAP = set(['$1C','$3C','$5C','$7C','$DC','$FC'])
 _GAPCYC = {'imp':2,'dopzp':3,'dopzx':4,'dopi':2,'top':4,'topx':4}
@@ -412,6 +413,7 @@ def _gapkind(vals):
     if len(_v) == 2 and _v[0] in DOPZPGAP: return 'dopzp'
     if len(_v) == 2 and _v[0] in DOPZXGAP: return 'dopzx'
     if len(_v) == 2 and _v[0] in DOPIGAP: return 'dopi'
+    if len(_v) == 2 and _v[0] in SBCBGAP: return 'sbcb'
     if len(_v) == 3 and _v[0] in TOPABSGAP: return 'top'
     if len(_v) == 3 and _v[0] in TOPIXGAP: return 'topx'
     return 'bad'
@@ -632,6 +634,12 @@ for raw in lines:
             cur_addr += _gn
             last_op = 'nop'
             continue
+        elif _gk == 'sbcb':
+            out.append('{ uint8_t _m = 0x%s; uint16_t _r = (uint16_t)A - _m - ((P & 1) ? 0 : 1); uint8_t _R = (uint8_t)_r; P = (uint8_t)((P & 0x3C) | ((_R == 0) ? 0x02 : 0) | (_R & 0x80) | ((_r & 0x100) ? 0 : 0x01) | ((((A ^ _m) & (A ^ _R)) & 0x80) ? 0x40 : 0)); A = _R; }' % _gvals[1][1:])
+            out.append('cycles += 2;')
+            cur_addr += _gn
+            last_op = 'nop'
+            continue
         else:
             print('UNHANDLED_GAP %s %s %04X %s' % (bank, cur, cur_addr, _rs))
             out.append('{ __builtin_trap(); return; }')
@@ -772,6 +780,8 @@ for raw in lines:
         out.append(wr_of(arg, 'A'))
     elif op == 'and':
         out.append('{ uint8_t _m = %s; A = (uint8_t)(A & _m); setZN(A); }' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
+    elif op == 'alr' and arg.startswith('#'):
+        out.append('{ uint8_t _m = %s; uint8_t _t = (uint8_t)(A & _m); P = (uint8_t)((P & 0xFE) | (_t & 1)); A = (uint8_t)(_t >> 1); setZN(A); }' % imm_of(arg))
     elif op == 'eor':
         out.append('{ uint8_t _m = %s; A = (uint8_t)(A ^ _m); setZN(A); }' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
     elif op == 'ora':

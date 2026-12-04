@@ -134,7 +134,7 @@ for i, (nm, ad, lns) in enumerate(groups):
         continue
     kept.append((nm, ad, lns))
 print('kept groups:', len(kept), 'of', len(groups))
-_alias_re = re.compile(r'^(\w+)\s*:=\s*\*\s*\+\s*1\s*(?:;|$)')
+_alias_re = re.compile(r'^(\w+)\s*:=\s*\*\s*\+\s*(\d+)\s*(?:;|$)')
 _aliases = {}
 for _rl in raw:
     _m = _alias_re.match(_rl.strip())

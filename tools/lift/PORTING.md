@@ -115,3 +115,11 @@ not copied verbatim, because CV2 code shapes differ.
 - New xbank: b1 826F 8F8C 840F 905A | b3 8A0E. All hex verified against static tables/ROM.
 - Unfired after 16 tapes: EBC8 EBDD EC0D EC55 EF30 (likely rare-state or dead; honest traps stand).
 - DD10 zero hits in all 16 tapes. vec now 55 targets; relift RC=0, same 11 gaps; all 34 b7 cases real fns (incl. LD83B).
+
+## Stage 7: roll lift to banks 0/1/3/4 (2026-12-04)
+- Survey: bank2 = music-data bank (harvest 0 entries, varied bytes), bank5/6 = vestigial (16372/16384 bytes FF + stub vectors), never mapped in any trace (only banks 0-4 switch). Lift covers 0/1/3/4/7; 2/5/6 are data, not code.
+- lift.py: modeled ALR #imm (bank0 L816B, exact AND+LSR) + sbcb gapkind for duplicate-EB sbc #imm (exact SBC body, 2 cyc; 5 bank0 sites). gen_bank alias regex generalized to *+N (bank0 has six *+2 aliases incl. L9033 BVS-data cluster).
+- bank0: RC=0, 3 honest gaps (807D F3-data, 816B D3/E5/F4-data, 98F1 inline table proven by post-jsr layout + zero exec as code) + 15 alias-traps. vec-cv0: 17 targets, all b0_entry_* fns (union over 16 tapes; L9E7E trampoline, 5 JSR sites all firing).
+- bank1: RC=0, 1 honest gap (AHX post-dispatch tail at 81DE, dead). Own dispatch L8DEE/8DFA never fires in 16 tapes: vec-cv1 self-target trap.
+- bank3: RC=0, ZERO gaps. bank4: RC=0, 1 honest gap (A2F8 post-dispatch data; second bank4 JSR site A2DE unfired).
+- prods: bank{0,1,3,4}.addrmap/prov from kept snips (gitignored build/). xcross to other banks stays trap stubs until full-TU link (no mkpilot yet).
