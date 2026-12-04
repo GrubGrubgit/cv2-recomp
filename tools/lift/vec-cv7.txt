@@ -1,0 +1,6 @@
+# vec-cv7.txt: CV2 bank7 JMP-indirect sites.
+# 0000 = C5BB stack trampoline (pops retaddr, dispatches via inline table) -- DYNAMIC, resolve via tracer.
+# DA08 = SMC vector (LDA08 := *+1, runtime-patched operand bytes) -- DYNAMIC, resolve via tracer.
+# Self-target 0000/DA08 forces trap-stub emission until real targets are enumerated. Do NOT treat as real flow.
+0000 7 0000
+DA08 7 DA08
