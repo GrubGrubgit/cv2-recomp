@@ -163,12 +163,20 @@ LOAD_OPS = set(['lda', 'ldx', 'ldy', 'and', 'eor', 'ora', 'adc', 'sbc', 'cmp'])
 LOAD_SWAP_OPS = LOAD_OPS | set(['bit', 'cpx', 'cpy'])
 STORE_OPS = set(['sta', 'stx', 'sty'])
 RMW_OPS = set(['dec', 'inc', 'asl', 'lsr', 'rol', 'ror'])
+# Unofficial 6502x ops (da65 --cpu 6502x). Cycle/mode behavior matches the
+# official counterparts, so they join the existing sets (codegen below keys
+# off explicit op names and is unaffected).
+UNO_RMW = set(['slo', 'rla', 'sre', 'rra', 'dcp', 'isc', 'isb'])
+RMW_OPS |= UNO_RMW
+LOAD_OPS |= set(['lax', 'las'])
+STORE_OPS |= set(['sax'])
+LOAD_SWAP_OPS |= set(['lax']) | UNO_RMW
 IMP2 = set(['tax', 'tay', 'txa', 'tya', 'tsx', 'txs', 'inx', 'dex', 'iny', 'dey', 'clc', 'sec', 'cli', 'sei', 'cld', 'sed', 'clv', 'nop'])
-_KNOWN_CYC = LOAD_OPS | STORE_OPS | RMW_OPS | IMP2 | set(['cpx', 'cpy', 'bit', 'pha', 'php', 'pla', 'plp'])
+_KNOWN_CYC = LOAD_OPS | STORE_OPS | RMW_OPS | IMP2 | set(['cpx', 'cpy', 'bit', 'pha', 'php', 'pla', 'plp']) | set(['axs', 'sbx', 'shx', 'shy'])
 def cyc_pre(op, arg):
     if op in BR or op in ('jsr', 'jmp', 'rts', 'rti'):
         return []
-    if op in IMP2:
+    if op in IMP2 and not (op == 'nop' and arg.strip() not in ('', 'a')):
         return ['cycles += 2;']
     if op in ('pha', 'php'):
         return ['cycles += 3;']
@@ -182,7 +190,7 @@ def cyc_pre(op, arg):
     if is_imm:
         return ['cycles += 2;']
     if kind == 'indx':
-        assert idx == 'X' and (op in LOAD_OPS or op in STORE_OPS), 'bad indx op: ' + op + ' ' + arg
+        assert idx == 'X' and (op in LOAD_OPS or op in STORE_OPS or op in UNO_RMW or op in ('lax', 'sax')), 'bad indx op: ' + op + ' ' + arg
         return ['cycles += 6;']
     if num is None:
         if kind == 'dir':
@@ -207,7 +215,7 @@ def cyc_pre(op, arg):
         return ['cycles += %d;' % (3 if zp else 4)]
     if kind == 'idx':
         if op in LOAD_OPS:
-            if zp and (idx == 'X' or op in ('ldx', 'stx')):
+            if zp and (idx == 'X' or op in ('ldx', 'stx', 'lax')):
                 return ['cycles += 4;']
             return ['cycles += 4 + ((((0x%X + %s) & 0xFF00) != 0x%X) ? 1 : 0);' % (num, idx, num & 0xFF00)]
         if op in STORE_OPS:
@@ -216,12 +224,17 @@ def cyc_pre(op, arg):
             return ['cycles += %d;' % (4 if zp else 5)]
         if op in RMW_OPS:
             return ['cycles += %d;' % (6 if zp else 7)]
+        if op in ('shx', 'shy'):
+            return ['cycles += 5;']
         raise AssertionError('bad indexed op: ' + op + ' ' + arg)
     if kind == 'ind':
         if idx == 'X':
             return ['cycles += 6;']
         if op in STORE_OPS:
             return ['cycles += 6;']
+        if op in UNO_RMW:
+            return ['{ _cycpp = (uint16_t)(RD(0x%X) | ((uint16_t)RD((uint16_t)(((0x%X) + 1) & 0xFF)) << 8)); }' % (num, num),
+                    'cycles += 8;']
         assert op in LOAD_OPS, 'bad (zp),y op: ' + op
         return ['{ _cycpp = (uint16_t)(RD(0x%X) | ((uint16_t)RD((uint16_t)(((0x%X) + 1) & 0xFF)) << 8)); }' % (num, num),
                 'cycles += 5 + ((((_cycpp + Y) & 0xFF00) != (_cycpp & 0xFF00)) ? 1 : 0);']
@@ -777,6 +790,37 @@ for raw in lines:
         out.append('{ uint8_t _m = %s; uint8_t _r = (uint8_t)(X - _m); P = (uint8_t)((P & 0x7C) | (X >= _m ? 1 : 0) | (_r == 0 ? 2 : 0) | (_r & 0x80)); }' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
     elif op == 'cpy':
         out.append('{ uint8_t _m = %s; uint8_t _r = (uint8_t)(Y - _m); P = (uint8_t)((P & 0x7C) | (Y >= _m ? 1 : 0) | (_r == 0 ? 2 : 0) | (_r & 0x80)); }' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
+    elif op == 'slo':
+        out.append('{ uint8_t _v = %s; P = (uint8_t)((P & 0xFE) | (_v >> 7)); _v = (uint8_t)(_v << 1); %s A = (uint8_t)(A | _v); setZN(A); }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'rla':
+        out.append('{ uint8_t _v = %s; uint8_t _c = (uint8_t)(P & 1); P = (uint8_t)((P & 0xFE) | (_v >> 7)); _v = (uint8_t)((_v << 1) | _c); %s A = (uint8_t)(A & _v); setZN(A); }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'sre':
+        out.append('{ uint8_t _v = %s; P = (uint8_t)((P & 0xFE) | (_v & 1)); _v = (uint8_t)(_v >> 1); %s A = (uint8_t)(A ^ _v); setZN(A); }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'rra':
+        out.append('{ uint8_t _v = %s; uint8_t _rc = (uint8_t)(P & 1); P = (uint8_t)((P & 0xFE) | (_v & 1)); _v = (uint8_t)((_rc << 7) | (_v >> 1)); %s uint16_t _r = (uint16_t)A + _v + (P & 1); uint8_t _R = (uint8_t)_r; P = (uint8_t)((P & 0x3C) | (_R == 0 ? 0x02 : 0) | (_R & 0x80) | ((_r & 0x100) ? 0x01 : 0) | ((((A ^ _R) & (_v ^ _R)) & 0x80) ? 0x40 : 0)); A = _R; }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'dcp':
+        out.append('{ uint8_t _v = (uint8_t)(%s - 1); %s uint8_t _m = _v; uint8_t _r = (uint8_t)(A - _m); P = (uint8_t)((P & 0x7C) | (A >= _m ? 1 : 0) | (_r == 0 ? 2 : 0) | (_r & 0x80)); }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op in ('isc', 'isb'):
+        out.append('{ uint8_t _v = (uint8_t)(%s + 1); %s uint8_t _m = _v; uint16_t _r = (uint16_t)A - _m - ((P & 1) ? 0 : 1); uint8_t _R = (uint8_t)_r; P = (uint8_t)((P & 0x3C) | (_R == 0 ? 0x02 : 0) | (_R & 0x80) | ((_r & 0x100) ? 0 : 0x01) | ((((A ^ _m) & (A ^ _R)) & 0x80) ? 0x40 : 0)); A = _R; }' % (rd_of(arg), wr_of(arg, '_v')))
+    elif op == 'sax':
+        out.append(wr_of(arg, '(uint8_t)(A & X)'))
+    elif op == 'lax':
+        out.append('A = X = %s; setZN(A);' % (imm_of(arg) if arg.startswith('#') else rd_of(arg)))
+    elif op in ('axs', 'sbx'):
+        out.append('{ uint8_t _t = (uint8_t)(A & X); uint8_t _r = (uint8_t)(_t - %s); P = (uint8_t)((P & 0x7C) | (_t >= %s ? 1 : 0) | (_r == 0 ? 2 : 0) | (_r & 0x80)); X = _r; }' % (imm_of(arg), imm_of(arg)))
+    elif op == 'las':
+        out.append('{ uint8_t _m = %s; S = (uint8_t)(S & _m); A = X = S; setZN(A); }' % rd_of(arg))
+    elif op in ('shx', 'shy'):
+        # UNSTABLE-bus store, emulator-standard formula (Mesen):
+        # M = REG & ((H+1) & 0xFF), H = operand high byte. No flags.
+        _shb = arg.strip()
+        _shl = _shb.lower()
+        _shs = _shb[:-2].strip() if (_shl.endswith(',x') or _shl.endswith(',y')) else _shb
+        assert not _shs.startswith('('), 'unstable indirect unsupported: ' + arg
+        _shn = num_of_expr(_shs)
+        assert _shn is not None, 'unstable addr not numeric: ' + arg
+        _shm = ((_shn >> 8) + 1) & 0xFF
+        out.append(wr_of(arg, '((uint8_t)(%s & 0x%02X))' % ('X' if op == 'shx' else 'Y', _shm)))
     elif op in BR:
         cond = BR[op]
         _tgt = num_of_expr(arg)
