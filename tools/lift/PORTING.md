@@ -123,3 +123,15 @@ not copied verbatim, because CV2 code shapes differ.
 - bank1: RC=0, 1 honest gap (AHX post-dispatch tail at 81DE, dead). Own dispatch L8DEE/8DFA never fires in 16 tapes: vec-cv1 self-target trap.
 - bank3: RC=0, ZERO gaps. bank4: RC=0, 1 honest gap (A2F8 post-dispatch data; second bank4 JSR site A2DE unfired).
 - prods: bank{0,1,3,4}.addrmap/prov from kept snips (gitignored build/). xcross to other banks stays trap stubs until full-TU link (no mkpilot yet).
+
+## Stage 8: full-TU pilot + trace advances (2026-12-04)
+- mkpilot.sh committed: pass1 per-bank VEC lifts, gen_addr combined map (2344 addrs), pass2 finals. RC=0 all five; honest gaps unchanged (b0:3 b1:1 b3:0 b4:1 b7:11).
+- One VEC file per lift (lift.py asserts single spec): b0 vec-cv0, b1 vec-cv1, b7 vec-cv7; b3/b4 none (their C5BB tables lift statically).
+- Combined TU build/eng/combined.c: 1806399 bytes, 5551 static fns, zero duplicate definitions. xcross now resolves via prov (b4f traps 37 to 25). gcc plus runtime.h still pending (TODO).
+- Unfired sites mapped statically: EBC8/EBDD are EBA2-chain 2nd/3rd dispatches (tables EBCB/EBE0); EC0D is post-EBF5 dispatch (table EC10, 12 entries); EC55 is EC3C-chain 2nd dispatch; EF30 is standalone dispatch (table EF35, 4 entries).
+- No static jsr/jmp refs to their entries (LEBDB only cpx-ref; EC04/EC0B def-only; EC55/EF30 unlabeled). Only table paths: EBF5 holds EBC6/EBDB/EC0B at indices 6/5/1, needing ($40>>5)&7 in 6/5/1.
+- RAM watch (-w 40) over newarea10 plus doorway2: $40 always 00 (EBA2 zeroes; LD581 E0 never fires; no other writers) so EBF5 index is always 0 (EC28). Index 7 (EF2E) needs $3F==FF window at CDD5, never observed. Honest traps stand.
+- Region exit: FIRST-EVER region change observed. newarea10 fr14504: FF door via LD109 path (D10E/D113), $30 00 to 02, $50 00. $30 writers: C01E init, C59C/D075 reload, LD109/LD0F9 FF/FC doors, LD126 stairs, C519 room path.
+- Region-0 table (bank2 off 66) has 6 FF doors to regions 2/3/4/5/9/13, none to 1. Region-2 area-0 table (off 8521) has FF0000 back-door plus FF0101/FF0103 to region 1. $30==01 plus subweapon 07 to D947 still unfired.
+- Watches: westdoor/doorway2/church1/jovahole/pw_91_20 never leave region 0; door-knock tapes take no door at all (no $50 writes outside reloads). newarea10 roamed region 2 to tape end without FF01 despite Up-taps.
+- mine_vec.py committed: JSR-paired C5D6/DD10 enumerator (chunked single pass, carry-last-JSR). Validated on title_start_walk (15 combos match stage-4). combo/jumpupsweep/upsweep/upwatch/talksel add no new targets. DD10 still zero everywhere.
