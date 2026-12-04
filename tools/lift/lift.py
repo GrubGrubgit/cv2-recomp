@@ -383,6 +383,13 @@ def xresolve(lbl, allow_win=False):
 KILGAP = set(['$02','$12','$22','$32','$42','$52','$62','$72','$92','$B2','$D2','$F2','$27'])
 DOPGAP = set(['$14','$34'])
 DOP2GAP = set(['$80','$82','$89','$C2','$E2'])
+IMP2GAP = set(['$1A','$3A','$5A','$7A','$DA','$FA'])
+DOPZPGAP = set(['$04','$44','$64'])
+DOPZXGAP = set(['$14','$34','$54','$74','$D4','$F4'])
+DOPIGAP = set(['$80','$82','$89','$C2','$E2'])
+TOPABSGAP = set(['$0C'])
+TOPIXGAP = set(['$1C','$3C','$5C','$7C','$DC','$FC'])
+_GAPCYC = {'imp':2,'dopzp':3,'dopzx':4,'dopi':2,'top':4,'topx':4}
 TRAMPOLINE_TAILCALLS = set([(4, 0x8312), (5, 0x80A8), (6, 0x818E)])
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
@@ -401,6 +408,12 @@ def _gapkind(vals):
     if len(_v) == 1 and _v[0] in KILGAP: return 'kil'
     if len(_v) == 1 and _v[0] in DOPGAP: return 'dop'
     if len(_v) == 1 and _v[0] in DOP2GAP: return 'dop2'
+    if len(_v) == 1 and _v[0] in IMP2GAP: return 'imp'
+    if len(_v) == 2 and _v[0] in DOPZPGAP: return 'dopzp'
+    if len(_v) == 2 and _v[0] in DOPZXGAP: return 'dopzx'
+    if len(_v) == 2 and _v[0] in DOPIGAP: return 'dopi'
+    if len(_v) == 3 and _v[0] in TOPABSGAP: return 'top'
+    if len(_v) == 3 and _v[0] in TOPIXGAP: return 'topx'
     return 'bad'
 def vectgt(_vb, _t):
     if _winlo <= _t <= _winhi:
@@ -612,6 +625,11 @@ for raw in lines:
             out.append('cycles += 2;')
             cur_addr += _gn
             _dop2_skip = True
+            last_op = 'nop'
+            continue
+        elif _gk in _GAPCYC:
+            out.append('cycles += %d;' % _GAPCYC[_gk])
+            cur_addr += _gn
             last_op = 'nop'
             continue
         else:

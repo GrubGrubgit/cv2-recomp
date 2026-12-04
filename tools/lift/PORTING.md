@@ -63,3 +63,33 @@ not copied verbatim, because CV2 code shapes differ.
 ## Build outputs
 
 - build holds snip, C output and logs. It is gitignored and stays local.
+
+## Stage 3: per-site triage, bank7 gaps 24 -> 11 (2026-12-04)
+- Fresh full lift vs current 6502x .s gave 24 gaps (stale 45-count was pre-6502x).
+- Two root causes fixed. First: lift.py gapkind only knew 1-byte DOPs, but
+- da65-6502x also lacks DOP zp/zp,X/#imm, TOP abs/abs,X and implied NOPs
+- (1A/3A/5A/7A/DA/FA), so live code containing them trapped. gapkind now models
+- all six families with exact cycles (dopzp 3, dopzx 4, dopi 2, top/topx 4,
+- imp 2). AHX (9F/93, unstable bus) deliberately stays a loud trap.
+- Second: six bogus trace starts, each proven to land on a live flow operand
+- byte and truncate descent: D204 (STA 89 op), D903+D904 (STA 049E,X ops),
+- EE04 (LDY 04 op), D81A (JSR E04F op), DA04 (SLO 20,X op). Dropped from
+- tentries/prg7.tentries (667 -> 661). D204/D903/DA04/EE04 are round-1 entries,
+- D904 round-10 mass-add, D81A round-17 vector seeding.
+- Fixed, now clean (rebuilt bank7 ROM-PARITY-OK, relift RC=0): D20A pocket
+- (D1C7 beq, real 51-subdispatch), D90D JMP D912 (LD905 90==3 path),
+- EE07 AND/BEQ/LDY/STY/RTS (EE03 flow), D820 JSR E076/LDA/JSR C118
+- (D80D use-dispatch vector), live DOP/NOPs in DD03, DE04, DA03, EC04.
+- Honest traps left (11): C8D3 tables (C8D1 uncalled; harvest hit is windowed
+- data, no JSR C8D1 in ROM), C924 AHX (C904 raster, no exit/callers),
+- CB0F music (CB03, no exit), DE21 AHX (DE03 group has no exit: BRK/AHX on
+- every path, so execution would crash; never runs), EBFF/EF61 post-JSR-C5BB
+- tails (dispatch never returns), F809 zeros (F803 falls into 00=BRK),
+- F928 (F903/F904 BRK data), FB0D (FB04 no exit), FC08 AHX (FC04 ends BRK),
+- FD17 (FD03 main path holds KIL 42; bne never taken in any tape).
+- Would-crash rule used throughout: KIL/BRK/AHX-executing or data-fallthrough
+- paths cannot have run in shipped gameplay; traps there are honest.
+- Dynamic (unchanged): C5BB trampoline + inline tables, DA08 SMC vector.
+- vec-cv7.txt self-targets; enumerate targets from traces next.
+- Explicitly NOT EXCLed: reachable-now-clean D208/LD905/EE03/D80D groups;
+- dead C904/CB03/F803/FB04/FC04/FE03/FD15 groups keep honest traps.
