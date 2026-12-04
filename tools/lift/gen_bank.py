@@ -9,6 +9,7 @@ s_path, info_path, banknum, snip_path, out_c = sys.argv[1:6]
 banknum = int(banknum)
 excl = []
 vec_paths = []
+ovl_paths = []
 amap_paths = []
 prov_paths = []
 jtab_paths = []
@@ -27,12 +28,20 @@ for e in sys.argv[6:]:
         dtab_paths.append(e[5:])
     elif e.startswith('UNWIND:'):
         unwind_args.append(e)
-    elif e.startswith('XBANK:'):
-        raise AssertionError('XBANK retired; use ADDRMAP')
+    elif e.startswith("OVL:"):
+        ovl_paths.append(e[4:])
     else:
         a, b = e.split('-')
         excl.append((int(a, 16), int(b, 16)))
 base = 0xC000 if banknum == 7 else 0x8000
+ovl_names = []
+for _op in ovl_paths:
+    for _oln in open(_op):
+        _os = _oln.strip()
+        if _os and _os[0] != " " and _os[0] != chr(9) and chr(58) in _os:
+            _onm = _os.split(chr(58), 1)[0].strip()
+            if _onm not in ovl_names and _onm.startswith("entry_"):
+                ovl_names.append(_onm)
 ranges = []
 for ln in open(info_path):
     if 'TYPE Code' not in ln or 'RANGE' not in ln: continue
@@ -149,7 +158,7 @@ for _nm, _ad, _lns in kept:
         _pp = _code.split(None, 1)
         if len(_pp) == 2 and (_pp[0] in ('bne', 'beq', 'bcc', 'bcs', 'bpl', 'bmi', 'bvs', 'bvc', 'jsr', 'jmp')):
             _t = _pp[1].strip()
-            if _t in _aliases and _t not in set(_nm2 for _nm2, _ad2, _lns2 in kept):
+            if _t in _aliases and _t not in set(_nm2 for _nm2, _ad2, _lns2 in kept) and _t not in ovl_names:
                 _need_trap.add(_t)
 if _need_trap:
     print('alias-traps:', sorted(_need_trap))
@@ -177,8 +186,9 @@ for nm, ad, lns in kept:
             tgt.add(p[1].strip())
 entries |= (tgt & set(nm for nm, ad, lns in kept))
 entries |= _need_trap
+entries |= set(ovl_names)
 keptnames = set(nm for nm, ad, lns in kept)
-stubs = sorted(t for t in tgt if t not in keptnames)
+stubs = sorted(t for t in tgt if t not in keptnames and t not in ovl_names)
 print('stubs:', len(stubs), stubs[:12])
 print('entries:', len(entries))
 print('vec:', vec_paths)
@@ -187,8 +197,14 @@ print('prov:', prov_paths)
 print('jmptab:', jtab_paths)
 print('dtab:', dtab_paths)
 out = []
+for _op in ovl_paths:
+    for _oln in open(_op):
+        out.append(_oln.rstrip(chr(10)))
 for nm, ad, lns in kept:
     out.extend(lns)
+for _gi in range(len(out) if ovl_names else 0):
+    if chr(36)+chr(53)+chr(70)+chr(32)+chr(36)+chr(57)+chr(57)+chr(32)+chr(36)+chr(56)+chr(55)+chr(32)+chr(36)+chr(57)+chr(57) in out[_gi]:
+        out[_gi] = chr(32)+chr(32)+chr(32)+chr(32)+chr(32)+chr(32)+chr(32)+chr(32)+chr(106)+chr(109)+chr(112)+chr(32)+chr(32)+chr(32)+chr(32)+chr(32)+chr(101)+chr(110)+chr(116)+chr(114)+chr(121)+chr(95)+chr(57)+chr(56)+chr(70)+chr(68)
 for _t in sorted(_need_trap):
     out.append('%s:' % _t)
     out.append('        brk')

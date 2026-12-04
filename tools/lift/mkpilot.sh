@@ -20,13 +20,12 @@ python3 gen_bank.py $W/prg4_auto.s $INFO/prg4_auto.info 4 build/bank4.snip build
 python3 gen_bank.py $W/prg7_auto.s $INFO/prg7_auto.info 7 build/bank7.snip build/bank7.c $VEC7 > build/p1b7.log 2>&1
 echo == addrmap/prov ==
 python3 gen_addr.py build/addrmap.txt build/prov.txt build/bank0.snip 0 build/bank1.snip 1 build/bank3.snip 3 build/bank4.snip 4 build/bank7.snip 7
-AM=ADDRMAP:build/addrmap.txt PROV:build/prov.txt
 echo == pass 2: final ==
-python3 gen_bank.py $W/prg0_auto.s $INFO/prg0_auto.info 0 build/bank0f.snip build/bank0f.c $AM $VEC0 > build/p2b0.log 2>&1
-python3 gen_bank.py $W/prg1_auto.s $INFO/prg1_auto.info 1 build/bank1f.snip build/bank1f.c $AM $VEC1 > build/p2b1.log 2>&1
-python3 gen_bank.py $W/prg3_auto.s $INFO/prg3_auto.info 3 build/bank3f.snip build/bank3f.c $AM > build/p2b3.log 2>&1
-python3 gen_bank.py $W/prg4_auto.s $INFO/prg4_auto.info 4 build/bank4f.snip build/bank4f.c $AM > build/p2b4.log 2>&1
-python3 gen_bank.py $W/prg7_auto.s $INFO/prg7_auto.info 7 build/bank7f.snip build/bank7f.c $AM $VEC7 > build/p2b7.log 2>&1
+python3 gen_bank.py $W/prg0_auto.s $INFO/prg0_auto.info 0 build/bank0f.snip build/bank0f.c ADDRMAP:build/addrmap.txt PROV:build/prov.txt $VEC0 OVL:ovl-cv0.txt > build/p2b0.log
+python3 gen_bank.py $W/prg1_auto.s $INFO/prg1_auto.info 1 build/bank1f.snip build/bank1f.c ADDRMAP:build/addrmap.txt PROV:build/prov.txt $VEC1 > build/p2b1.log
+python3 gen_bank.py $W/prg3_auto.s $INFO/prg3_auto.info 3 build/bank3f.snip build/bank3f.c ADDRMAP:build/addrmap.txt PROV:build/prov.txt OVL:ovl-cv3.txt > build/p2b3.log
+python3 gen_bank.py $W/prg4_auto.s $INFO/prg4_auto.info 4 build/bank4f.snip build/bank4f.c ADDRMAP:build/addrmap.txt PROV:build/prov.txt > build/p2b4.log
+python3 gen_bank.py $W/prg7_auto.s $INFO/prg7_auto.info 7 build/bank7f.snip build/bank7f.c ADDRMAP:build/addrmap.txt PROV:build/prov.txt $VEC7 OVL:ovl-cv7.txt > build/p2b7.log
 echo == gaps ==
 grep -h UNHANDLED_GAP build/p2b*.log | sort | uniq -c | sort -rn | head -40
 echo == trap counts ==

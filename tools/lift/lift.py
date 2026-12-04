@@ -391,7 +391,7 @@ SBCBGAP = set(['$EB'])
 TOPABSGAP = set(['$0C'])
 TOPIXGAP = set(['$1C','$3C','$5C','$7C','$DC','$FC'])
 _GAPCYC = {'imp':2,'dopzp':3,'dopzx':4,'dopi':2,'top':4,'topx':4}
-TRAMPOLINE_TAILCALLS = set([(4, 0x8312), (5, 0x80A8), (6, 0x818E)])
+TRAMPOLINE_TAILCALLS = set([(7, 0xC5BB)])
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
 # Force real tail calls so the C stack stays flat: plain `F(); return;` relies
@@ -1133,7 +1133,7 @@ for _va in sorted(vecsites):
     for (_vb, _t) in sorted(vecmap[_va]):
         assert _t not in _seen, 'vec target value under two banks: %04X' % _t
         _seen.add(_t)
-        out.append('case 0x%04X: %s(); break;' % (_t, vectgt(_vb, _t)))
+        out.append('case 0x%04X: __attribute__((musttail)) return %s(); break;' % (_t, vectgt(_vb, _t)))
     out.append('default: { printf("VECUNK %s _v=%04X wall=%llu\\n", __func__, (unsigned)_v, (unsigned long long)wall_no); __builtin_trap(); }')
     out.append('}')
     out.append('}')

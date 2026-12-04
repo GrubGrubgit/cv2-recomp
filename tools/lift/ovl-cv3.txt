@@ -1,0 +1,54 @@
+entry_84AA:
+        lda     $6D
+        bmi     L84B6
+        bne     L84BA
+        lda     $6C
+        bne     L84BA
+        beq     L84BC
+  lda     #$02
+        bne     L84BC
+  lda     #$01
+  sta     $67
+        lda     $67
+        tay
+        beq     L84D7
+        dey
+        beq     entry_84DE
+        lda     $0348
+        cmp     #$81
+        bcs     L84EC
+        lda     $54
+        bne     L84D7
+        lda     $53
+        ora     $52
+        beq     L84EC
+  lda     $67
+        and     #$03
+        sta     $67
+        rts
+entry_84AF:
+        asl     a
+        lda     $6C
+        bne     L84BA
+        beq     L84BC
+  lda     #$02
+        bne     L84BC
+  lda     #$01
+  sta     $67
+        lda     $67
+        tay
+        beq     L84D7
+        dey
+        beq     entry_84DE
+        lda     $0348
+        cmp     #$81
+        bcs     L84EC
+        lda     $54
+        bne     L84D7
+        lda     $53
+        ora     $52
+        beq     L84EC
+  lda     $67
+        and     #$03
+        sta     $67
+        rts

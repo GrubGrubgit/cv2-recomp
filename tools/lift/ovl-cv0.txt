@@ -1,0 +1,49 @@
+entry_9D61:
+        sta     $99
+        rts
+entry_9D68:
+        bvc     entry_9D6B
+entry_9D6B: 
+        ; gap 2 $54 $01
+        jmp L9D48
+entry_A3ED:
+        rla     ($EB),y
+        slo     $D707
+        bvs     LA40B
+        slo     $F1,x
+        isc     ($21,x)
+  jsr     L01EB
+        asl     $F3
+        bvc     LA43F
+        bvc     entry_A3F3
+        eor     ($50),y
+        bcc     entry_A385
+        bcc     LA3F8
+        sta     ($90),y
+        beq     entry_A3ED
+  jsr     L2010
+        sbc     #$0F
+LA410:  slo     $F0
+        ; gap 1 $02
+entry_A3F3:
+        slo     $17,x
+        sbc     ($E3),y
+        and     ($0020,x)
+        sbc     #$01
+        asl     $F3
+        bvc     LA43F
+        bvc     entry_A3F3
+        eor     ($50),y
+        bcc     entry_A385
+        bcc     LA3F8
+        sta     ($90),y
+        beq     entry_A3ED
+        jsr     L2010
+        sbc     #$0F
+LA410:  slo     $F0
+        ; gap 1 $02
+entry_98FD:
+        sre     $8799,x
+        sta     $A1B1,y
+        and     #$0F
+        jmp     entry_9905

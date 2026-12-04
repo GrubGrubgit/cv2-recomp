@@ -1,0 +1,88 @@
+entry_CCC4:
+cmp $30A5
+LCCC7: asl a
+tay
+lda LCCE9,y
+sta $0101
+lda LCCEA,y
+sta $0102
+lda $30
+cmp #$01
+bne LCCE6
+lda $50
+cmp #$06
+bne LCCE6
+lda #$0A
+sta $0102
+inc $2C
+rts
+entry_DE16:
+php
+slo ($97,x)
+php
+ora ($ED,x)
+php
+ora ($9D,x)
+bpl LDE24
+; gap 3 $9F $0A $00
+lax ($80,x)
+brk
+entry_F708:
+jsr entry_EE69
+jsr entry_EAA6
+lda $5E
+and #$20
+sta $16
+ldy #$08
+sty $17
+lda #$03
+sta $93
+ldy #$00
+lda $5E
+and #$40
+beq LF729
+jsr LE361
+iny
+iny
+lda $5E
+and #$02
+beq LF733
+jsr LE365
+iny
+sty $97
+ldx $22
+lda $17
+cmp #$08
+beq LF744
+lda $60
+cmp $06FD,x
+beq LF77E
+lda #$04
+sta $0700,x
+inx
+lda $61
+sta $0700,x
+inx
+lda $60
+sta $0700,x
+inx
+lda $97
+sta $0700,x
+inx
+lda $93
+jsr LE38D
+LF761: lda $5E
+clc
+adc #$02
+sta $5E
+lda $5F
+adc #$00
+sta $5F
+jsr entry_EB00
+lda $5E
+and #$20
+cmp $16
+bne LF797
+dec $17
+bne LF718
+rts
