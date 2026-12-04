@@ -47,3 +47,11 @@ entry_98FD:
         sta     $A1B1,y
         and     #$0F
         jmp     entry_9905
+entry_9D64:
+        inc $0150,x
+        lda $0150,x
+        sta $0154,x
+        jmp L9D48
+entry_976A:
+       jsr    entry_9DA7
+       jmp    entry_976D

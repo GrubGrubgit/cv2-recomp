@@ -391,7 +391,7 @@ SBCBGAP = set(['$EB'])
 TOPABSGAP = set(['$0C'])
 TOPIXGAP = set(['$1C','$3C','$5C','$7C','$DC','$FC'])
 _GAPCYC = {'imp':2,'dopzp':3,'dopzx':4,'dopi':2,'top':4,'topx':4}
-TRAMPOLINE_TAILCALLS = set([(7, 0xC5BB)])
+TRAMPOLINE_TAILCALLS = set([(7, 0xC5BB), (0, 0x9E7E)]) # L9E7E eats return via PLA/PLA + JMP-ind: noreturn consuming trampoline like C5BB
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
 # Force real tail calls so the C stack stays flat: plain `F(); return;` relies
@@ -931,7 +931,7 @@ for raw in lines:
         # PLA/PLA + JMP-ind; HW never returns to this site, and the chain's
         # final RTS pops OUR caller's return, which our caller balances with
         # its own S+=2). Push (for the PLA to eat), call, return.
-        if (banknum, _a0) in TRAMPOLINE_TAILCALLS:
+        if ((7 if (_a0 is not None and _a0 >= 0xC000) else banknum), _a0) in TRAMPOLINE_TAILCALLS:
             out.append('nmi_poll("%s");' % _caller)
             out.append(_jsrcyc)
             for _l in _jsrpush: out.append(_l)

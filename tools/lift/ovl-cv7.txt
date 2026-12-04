@@ -86,3 +86,10 @@ bne LF797
 dec $17
 bne LF718
 rts
+entry_CC54:
+        lda     #$00
+        sta     $0101
+        lda     #$01
+        sta     $0102
+        jsr     entry_C6B4
+        jmp     entry_CC61

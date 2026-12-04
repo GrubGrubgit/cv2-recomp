@@ -141,6 +141,7 @@ for i, (nm, ad, lns) in enumerate(groups):
     if any(lo <= end - 1 and hi >= ad for lo, hi in excl):
         print('drop %s (%04X)' % (nm, ad))
         continue
+    if nm in ovl_names: continue
     kept.append((nm, ad, lns))
 print('kept groups:', len(kept), 'of', len(groups))
 _alias_re = re.compile(r'^(\w+)\s*:=\s*\*\s*\+\s*(\d+)\s*(?:;|$)')

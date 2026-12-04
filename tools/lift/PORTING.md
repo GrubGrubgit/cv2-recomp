@@ -135,3 +135,14 @@ not copied verbatim, because CV2 code shapes differ.
 - Region-0 table (bank2 off 66) has 6 FF doors to regions 2/3/4/5/9/13, none to 1. Region-2 area-0 table (off 8521) has FF0000 back-door plus FF0101/FF0103 to region 1. $30==01 plus subweapon 07 to D947 still unfired.
 - Watches: westdoor/doorway2/church1/jovahole/pw_91_20 never leave region 0; door-knock tapes take no door at all (no $50 writes outside reloads). newarea10 roamed region 2 to tape end without FF01 despite Up-taps.
 - mine_vec.py committed: JSR-paired C5D6/DD10 enumerator (chunked single pass, carry-last-JSR). Validated on title_start_walk (15 combos match stage-4). combo/jumpupsweep/upsweep/upwatch/talksel add no new targets. DD10 still zero everywhere.
+
+## Stage 9: full-3360 pass + RAM parity + input-phase finding (2026-12-05)
+- Coverage fixpoint via tracer jsr.log/jmp.log cross-region oracle over full 3360: tentries +8000/819E/863A/8CF8 (prg1), +8155 (prg3), +D5C9/DE6F (prg7); rebuild.sh ROM-PARITY-OK. Oracle patches reverted after mining.
+- OVL corrections: bank0 entry_9D64 is INC (ROM byte FE, was LSR); bank7 entry_CC54 true sequence LDA#0/STA $101/LDA#1/STA $102/JSR C6B4/JMP CC61 (lift had phantom DEC/STA from misaligned := *+1, broke MMC shift register).
+- lift.py trampoline rule keyed on CALLEE bank: (7,C5BB)+(0,9E7E). Bank1/3/4 JSR $C5BB (fixed-bank consuming trampoline, noreturn) previously emitted call+S+=2+fallthrough, executing phantom dispatcher bytes (81BC_KIL at wall 1341).
+- runtime.h pad_frame fix (kept): sample tape by wall-of-last-NMI, exact tracer equivalence incl. NMI-disabled stretches; sampling wall_no was 1 frame early (901 stall root cause).
+- mkpilot.sh + mkcombo.py (committed): combined TU 1845335 bytes / 69086 lines, gcc -O2 zero warnings. mkcombo maps __builtin_trap to engine_trap, drops dead D96F stub, appends engine_main.
+- PASS from clean rebuild: 901 -> nmis=901 wall=905 traps=0; 3360 -> nmis=3360 wall=3365 traps=0. Static trap sites 109/57/54/25/61 (honest data/dead pockets), none fire on tape.
+- RAM parity vs tracer -r oracle at true offset eng-W <-> tr-(W-1): walls 33-1293 benign (15-40 diffs in NMI-handler-vs-instr-boundary phase bytes, VRAM 0); 901-904 reset-fade transient, converged by 933. (Earlier -3 offset was a misread; -1 minimizes everywhere.)
+- Post-1300 gameplay fork is input-phase, not a lift bug: per-NMI pad logs both sides prove a rock-constant 2-NMI delivery lag (tracer NMI#1 at frame 1, eng at wall 3; lag exactly 2/3348 paired frames), shifting the frame-1300 A-press edge two ticks. Both playthroughs valid (traps=0).
+- Open: reset first-NMI phase alignment (wall 3 vs frame 1); region-1 ($30==01 -> D947); unfired C5BB sites (EBC8/EBDD/EC0D/EC55/EF30); first DD10 hit.
