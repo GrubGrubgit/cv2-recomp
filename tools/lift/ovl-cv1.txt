@@ -1,0 +1,4 @@
+entry_A22C:
+        inc     $0444,x
+        lda     #$60
+        jmp     LDE6F
