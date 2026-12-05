@@ -392,6 +392,12 @@ TOPABSGAP = set(['$0C'])
 TOPIXGAP = set(['$1C','$3C','$5C','$7C','$DC','$FC'])
 _GAPCYC = {'imp':2,'dopzp':3,'dopzx':4,'dopi':2,'top':4,'topx':4}
 TRAMPOLINE_TAILCALLS = set([(7, 0xC5BB), (0, 0x9E7E)]) # L9E7E eats return via PLA/PLA + JMP-ind: noreturn consuming trampoline like C5BB
+# C5BB data-return sites: (lift banknum, JSR site) -> continuation C symbol.
+# Caller pushes a 2-byte data address, JSRs the consuming trampoline; the
+# target subtree RTSes to the data address (ROM stack), so the lift must
+# continue there (not noreturn-tailcall). b3 $81BC pushes data for $81E4
+# (LDX#0, JMP DD2A - the slot-0 installer).
+TRAMPOLINE_DATARET = {(3, 0x81C7): 'b3_entry_81E4'}
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
 # Force real tail calls so the C stack stays flat: plain `F(); return;` relies
@@ -926,6 +932,24 @@ for raw in lines:
         else:
             _jsrpush = ['S = (uint8_t)(S - 2);']
 
+        # Data-return trampoline site (TRAMPOLINE_DATARET): regular call
+        # (the target subtree unwinds back to us in C, mirroring the ROM
+        # data-return), pop the data address it consumed, tail-jump to it.
+        _dret = TRAMPOLINE_DATARET.get((banknum, cur_addr)) if cur_addr is not None else None
+        if _dret is not None:
+            out.append('nmi_poll("%s");' % _caller)
+            out.append(_jsrcyc)
+            for _l in _jsrpush: out.append(_l)
+            out.append(_callee + '();')
+            out.append('S = (uint8_t)(S + 2);')
+            out.append('__attribute__((musttail)) return %s();' % _dret)
+            last_op = 'jmp'
+            if cur_addr is not None:
+                try:
+                    cur_addr += op_len(op, arg)
+                except AssertionError:
+                    cur_addr = None
+            continue
         # Consuming-trampoline tailcall (NG BFB3/L8312 protocol and twins in
         # banks 5/6: callee eats its return address as a data pointer via
         # PLA/PLA + JMP-ind; HW never returns to this site, and the chain's
