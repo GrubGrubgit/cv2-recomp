@@ -2,3 +2,13 @@ entry_A22C:
         inc     $0444,x
         lda     #$60
         jmp     LDE6F
+entry_A296:
+        lsr     a
+        lax     ($FE,x)
+        lsr     $04,x
+        lda     $0456,x
+        cmp     #$40
+        beq     LA2A8
+        lda     $03D8,x
+        ora     #$80
+        jmp     LDECC

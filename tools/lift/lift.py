@@ -398,6 +398,12 @@ TRAMPOLINE_TAILCALLS = set([(7, 0xC5BB), (0, 0x9E7E)]) # L9E7E eats return via P
 # continue there (not noreturn-tailcall). b3 $81BC pushes data for $81E4
 # (LDX#0, JMP DD2A - the slot-0 installer).
 TRAMPOLINE_DATARET = {(3, 0x81C7): 'b3_entry_81E4'}
+# D4DD stair-mount unwind (bank7 D4DD: STA 03D8/PLA x4/JSR C183/RTS). HW pops the
+# two outstanding JSR rets (8782->D428, LD450->D470) plus two below, then RTS
+# lands 3 levels above 8782, skipping the crouch-store. Lift emulates via
+# S-mismatch early-return at the two outstanding JSR sites; D4DD models the
+# final RTS pop with an extra S+=2 (total S+=6: PLA x4 + RTS).
+UNWIND_S_CHECK = {'b7_entry_D428', 'b7_entry_D470'}
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
 # Force real tail calls so the C stack stays flat: plain `F(); return;` relies
@@ -981,11 +987,13 @@ for raw in lines:
             # every JSR site is semantically identical for balanced callees
             # but perturbs clang TCO on this TU and overflows the wasm stack
             # (ng-skip), so it stays narrow until continuations go musttail.
-            if _callee == 'win_L837A':
+            if _callee == 'win_L837A' or _callee in UNWIND_S_CHECK:
                 out.append('{ uint8_t _uw_s = S; ' + _callee + '(); if (S != _uw_s) return; }')
             else:
                 out.append(_callee + '();')
             out.append('S = (uint8_t)(S + 2);')
+            if _caller == 'b7_entry_D4DD' and _callee == 'b7_entry_C183':
+                out.append('S = (uint8_t)(S + 2); /* D4DD unwind: HW RTS pops 8723-caller ret */')
             if cur_addr is not None:
                 try:
                     _npc_succ = (cur_addr + op_len(op, arg)) & 0xFFFF
