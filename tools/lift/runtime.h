@@ -47,6 +47,13 @@ uint8_t chr0, chr1;
 uint8_t reg2001;
 uint8_t ppu_openbus;
 uint8_t pad_latch1, pad_latch2;
+/* ---- audio register stream (Phase-B: frontend APU synthesis) ---- */
+/* Mirrors the nes-core/fq ring (see frontend apu_vendor.py): every
+   $4000-$4017 WR is logged with a cycles timestamp; the frontend drains
+   via cv2_audio_read. Native parities unaffected (ring is write-only here). */
+typedef struct { uint16_t a; uint8_t v; uint8_t _r; uint32_t c; } ApuEv;
+ApuEv apu_ring[256];
+int apu_head;
 
 static inline void setZN(uint8_t v) {
     P = (uint8_t)((P & 0x7D) | (v == 0 ? 0x02 : 0) | (v & 0x80));
@@ -244,6 +251,12 @@ static void WR(uint16_t a, uint8_t v) { sync_dots();
         return;
     }
     if (a == 0x4017) return;
+    if (a >= 0x4000 && a < 0x4018) {
+        int _ah = apu_head & 255;
+        apu_ring[_ah].a = a; apu_ring[_ah].v = v;
+        apu_ring[_ah].c = (uint32_t)(cycles & 0xFFFFFFFFu);
+        apu_head++;
+    }
     if (a < 0x4020) return;
     if (a < 0x6000) return;
     if (a < 0x8000) { sram[a - 0x6000] = v; return; }
