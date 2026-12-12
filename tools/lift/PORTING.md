@@ -280,3 +280,47 @@ not copied verbatim, because CV2 code shapes differ.
   $80 refill 00->30 at fr15544 (death/respawn), room 38/01 roam to fr16924+,
   traps=0. Region-1/2 doors + stairs + rare dispatches (EBC8/EC0D/EC55/EF30,
   DD10, $30==01->D947) remain the open RE list.
+## Stage 25: instrumented WR logging + entity-slot layout (2026-12-12)
+- Method (scratch only, gitignored under tools/lift/build/engbin/hpw, never
+  committed): runtime.h copy with WR hook logging (wall, addr, old, new) with
+  site attribution via nmi_poll site arg; wall-gated window; stock eng for
+  trajectories, lethal-8978 variant for kill bait. Log volume ~45KB/frame.
+- Slots: 18 entities (X 0..17), SoA. Field bases $0300+$12k ($300 $312 $324
+  $336 $348 $35A $36C $37E $390 $3A2 $3B4 $3C6 $3D8 $3EA $3FC) + $0400-$0520
+  extension. DF4D clears 23 fields per slot (03B4 0420 03C6 03FC 0432 03D8
+  0300 0312 0348 035A 0324 0336 04D4 0420 04C2 04F8 0390 03A2 036C 037E
+  047A 048C 049E). 5 DF4D callers: D0A7 D9A4 DCBF DF42 x2 (deactivation,
+  not death specifically: despawns + death cleanup share it).
+- Field $324 is X-POSITION, not HP: b7 E0E0 triangle-waves it +-1-3/frame
+  ($9D-$C0 patrol); spawn values $80/$A0/$C0 via b1 8168 (LDA $09 -> STA
+  $0324+X, table-driven); knockback +-4 via b3 8978 (LDA $0324 SEC SBC #4
+  STA $0324, gated by $F7.2) / 8787 (CLC ADC #4); writeback via 8506
+  (STA $0324,X, A = ($94=[$00]&$F8) - [$00] - 1 jitter from 84F5 chain).
+- Player: HP $80 (LD35F STA, 8/hit observed, also 16-hits elsewhere), hearts
+  $48/$49 (875C/DEDE BCD add), pos $53/$54/$56/$57 (E72C/E75B/E789 split;
+  E75B $58+X is position staging, NOT exp), day/night $82, exp $46/$47
+  (LD518 16-bit add via D4F7->D504 chain, gated by A>$8B + E373 Z).
+- CORRECTIONS to prior guesses: nightwatch $59 increments are Simon walking
+  (position), not kills; flamekill has no kills (Simon 48->40->32 only);
+  $46/$47 never written in ANY tape so far.
+## Stage 26: kill hunt, negative result + confirmed hook sites (2026-12-12)
+- 6 tapes (~150k frames: flamekill nightwatch doorv1 killfarm takefarm
+  takefarm4): ZERO enemy kills, ZERO $46/$47 writes, ZERO D504/LD518 fires.
+  Tapes committed: killfarm.tape (nightwatch + Right/B mash to 30000,
+  trap-free; day/night $82 0->1->0 at ~15300/~27000; Simon parks X=0,
+  never hit, exp 0) and takefarm4.tape (newarea10 verbatim to 15600 +
+  Right/B mash to 26000, trap-free; take preserved $30=2 at 14520; Simon
+  dies x3 at 15360/16200/17220 then game-over park; 8506-path 19x,
+  8978 0x post-take).
+- Lethal-8978 scratch patch (STA 0 when wall>14550) never triggered post-take:
+  post-take whip never connects via the validated path (892E hit test +
+  D82F collision + $F7 flags -> 8978). Pre-take area-1 connects (8978 2x,
+  delta 4). 8506-path post-take events are position sync, not damage.
+- Confirmed future hook sites (stock defaults, all observed live): 8978
+  SBC #4 + 8787 ADC #4 (knockback pair); 8506 STA chain (84F5<-84F3<-D3F6
+  post-take region code); 8168 spawn STAs (table-driven); LD35F player
+  damage; DF42 $03B4 CMP #$3C state gate; E16B bit-clear AI ticks.
+- OPEN (needs a real kill: Mesen hand-drive or whip-connectable post-take
+  setup): enemy HP field identity (NOT $324), HP->0 death check, exp award
+  observation, per-site spawn-HP values. No vendor changes shipped: no
+  verified HP sites, no placeholders.
