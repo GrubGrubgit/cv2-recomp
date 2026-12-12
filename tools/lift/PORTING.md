@@ -214,3 +214,69 @@ not copied verbatim, because CV2 code shapes differ.
 - Door-area vec/missing-target fallout (engine now survives where it died before): wall-14539 VECUNK cascade from the same frame: 83B4 (bank1 enemy-slot LDA 03D8,X family, 90 hits in tr_door.edge miner), A27E (bank1 LDA 0444,X/JSR LC5BB family), A296 (MID-INSTRUCTION overlap into LAX ($4A,X) operand byte: LSR A / LAX ($FE,X) / LSR $04,X..., A22C-class, needed the OVL path not just vec: ovl-cv1.txt entry_A296 body duplicates LSR-A/LAX/LSR/LDA/CMP/BEQ/ORA/JMP into kept b1_LA2A8/b7_LDECC), A25C (bank1 LDA #20/STA L0008/JSR LDFE4 init, 30 hits in tr_door.edge miner, preemptive add). Vec bank1 list now 826F 829A 829B 83B4 83CC 840F A210 A22C A234 A25C A27E A296 8F50 8F8C 905A. Relift RC=0, zero warnings, trap counts unchanged (109/51/54/24/61).
 - VERIFIED door take on stock doorv1 tape: stride-30 run binary to 15000, traps=0, wall=15013. Mount 0A by nmi13050 ($324 8B, energy 0x30 full, previously 03/28-hit); fall $324 80->9E->C1 with $57 0->1 at nmi14100 (room-X frozen ~0x79); take between nmi14490-14520: $30 00->02, $54 03->00, $51 00->01, $57 1->0, $2C 03->02; parked $53/$54=00, $324=8F to 15000, energy 0x30 untouched all run, slot-0 $300 alive cycler (04/01/03/08/03), S=FF every snap. $68 flickers 02/81/82/A2 with zero energy loss (whip/jump states, not damage).
 - Full suite re-green, all traps=0: combo 3360, combo_east 4300, combo_west 3360, combo_stairs 4500, combo_unpause 4700, combo_matrix 5800, doorhunt/jovatown/pw_91_20 16050, flamekill 20550, newarea10 18480 (wall 18493), nightwatch 40050. Oversize tracer edge files (tr_door2.edge 438MB) left unmined (device RAM); iterative engine-trap + tr_door.edge mining covered the door-area universe.
+## Stage 19: position-tracked RE begins (2026-12-12, resumed session)
+- Baseline: clean mkpilot.sh rebuild reproduces stage 18 exactly (trap counts 109/51/54/24/61, same 16 honest gaps, combined.c 1850678B); mkcombo 69258 lines, gcc -O2 clean; native suite ALL GREEN traps=0 (combo/door/night/doorv1/newarea10/flamekill set).
+- Method: engine eng_snap.bin (every 30 NMIs: 2K RAM + 2K VRAM + 64B footer with nmi_pc/regs/swbank/fr) parsed by cv2pos.py (session scratch; watch addrs 53/54 roomX, 348 scrX, FC/FD scroll, 30 area, 2C mode/trans, 51 world-state, 57 roomY, 324 pose, 80 hp, 82 day/night, 46/47 exp, 48/49 hearts). Change-only rows; validated on flamekill + doorv1 trajectories.
+- doorv1 FF-door take with position context (fr 14464-14592): approach room-X 00/03 with scrX 348 climbing to E7 at 57=01; take fr ~14494-14524: 30 00->02, 348 E7->10 (new-region west spawn), 51 00->01, 57 1->0, 2C 03->02->03; post-take pose 324 BD->AB->8F, scroll FC 04->21. Live door table at area 0701 (from stage 14): four 8-byte entries 25 XX 94 9A C7 97 FF 01, XX = 84/A4/C4/E4 (probable door X positions); Simon reached scrX E7 (past E4?) with no take until the FF frame, so X-match alone does not fire it; Y-level (57) + gate bytes 94 9A C7 97 + 51 semantics still open.
+- NEXT: doorhunt2 branch tape (newarea10 full prefix + Up+Right/Up+Left/Up+Right/Right sweep to fr 26000) to probe region-1 back-doors FF0101/FF0103 from post-take region-2 state; then Y-level variants at door X candidates.
+## Stage 20: post-take park is an engine/tracer divergence (2026-12-12, hypothesis + decisive test)
+- doorhunt3 input matrix result: engine Simon animates (B-whip 3D8=04, A-jump 3D8=02/446=01 + scroll creep, Down-kneel, Start/Select move $26 00->01->00/02) so pad path is live (F1 tracks every tape mask in game bits), but position NEVER moves: room 00/00 + scrX 10 from fr 14592 to 30702 across Up+Right/Up+Left/Right/Left/Up holds of 1000-2000f each. Start/Select DO act ($26 pause/item states), so this is a movement lock, not input death.
+- $51 red herring retired: $51=01 is staged take data, loaded from $018E by the C519 transition path (like $30/$50 from $018B/$018D); C258 zeroing is the other (reset) path. $51=01 is correct post-take state, not a stuck flag.
+- Why it is a DIVERGENCE, not game design: the same tape drives the tracer roaming region 2 (stage-13/15 mining premise), while the engine parks. Take register values matched (stage 18) but post-take behavior does not; the take may deposit subtly different sub-state ($51/$57/pose/room-init) OR the movement code path diverges.
+- Decisive test (running): tracer newarea10 to fr 15600 with -r snaps every 30 (trdoor2snap.bin) -> parse post-take $51/$57/324/position with cv2pos.py and diff against engine doorhunt2 trajectory. If tracer $51 clears to 00 and Simon walks -> find the clearer path the engine skips. If tracer also parks -> it is real game state (room-0 lock needing item/door), pivot to inventory/door-state RE.
+## Stage 21: two doors, not one bug (2026-12-12, analysis)
+- Take-window $02/$03 table pointers: ENGINE $83B7, TRACER $F807 (both 00/00 pre-take, $8F 00 vs 41). Same deposit (room 00/00 scrX 10, $30=02), different live door tables => engine and tracer took DIFFERENT doors of the four FF entries (area 0701: XX=84/A4/C4/E4).
+- Lanes: FF-lane (D0B2 CMP #$FF BEQ LD109) takes DIRECT with no D21C clear; other opcode lanes (FC/FB/FA/rest) run sta $50 + JSR D21C (the $51 gate/clear) first. Engine 845A-entry STA $51=01 (Y=01, skips ORA) then FF-lane take, $51 stays 01. Tracer 845A STA 01 then non-FF lane D21C clear to 00, then take.
+- Root cause of the door pick: 847A scan match depends on Y/$8F/position at scan time, all NMI-phase-shifted (documented +1 offset + skip-pattern chaos family, stages 9/13/14). Engine phase => door X; tracer phase => door Y. Same tape, legitimately different doors.
+- Open: whether HW (Mesen, this tape) takes door X (park = real game quirk for that power-on phase; document + close) or door Y (walk = engine genuine path-selection bug; hunt scan-state drift). Mesen run decides. Note stage-11: real units hit engine-like phase a few percent of power-ons, so a park outcome would be HW-true, not an emulation artifact.
+## Stage 22: Mesen tiebreak -- HW walks, engine has a genuine path-selection bug (2026-12-12, verdict)
+- Mesen oracle (mesen-run.cjs, stock cv2-usa.nes, newarea10 tape to fr 14700, probes 51/53/54/348/30/2c/324/82/40/3f/57/50, watch 748/2c/3d8/53/348/82, snaps every 30): RESULT till 14700, 2392 track points, outputs in tools/mesen/tr-take.{log,json,hashes,ram*} (untracked).
+- HW take window: 748/2c/3d8/53/348/82 watch rows show approach 348 climbing E4-by-10s (14490 E4) at 57=01/2c=03, take at fr 14503-14504 (348 F0->10, 2c 10->2), then WALK east: 348 16->17->18...->128 by fr 14700, framebuffer hash changing every frame (never frozen). Same walk the tracer showed, opposite of the engine park.
+- HW post-take RAM (snaps): fr14520 02=07 03=F8 (ptr F807) 8F=41 51=00 30=02 53/54=00/00 348=10 57=00 324=BD 2c=02; fr14550+ 02/03=00/07 then 01/07 (table walk), 51=00 throughout, 348=1C/3A/58/76 climbing, 80 30->28 by fr14670, 324 BD->B8. HW took the F807 door (8F=41, the tracer door) with the D21C clear ($51=00).
+- Engine on the same tape: ($02/$03)=$83B7, 8F=00, $51=01, parks at 348=10 forever. Per the stage-21 decision rule this is a GENUINE ENGINE PATH-SELECTION BUG, not a real game quirk: HW deterministically takes door Y and walks.
+- Note the pre-take position delta: HW 348=E4 at fr14490 vs engine 348=E7 (doorv1-pos) -- engine ~3px ahead at the same wall clock. The 847A scan match (Y/$8F/position at scan time) is NMI-phase-shifted (+1 offset + skip-pattern chaos family, stages 9/13/14); 3px is enough to select a different door entry of the four FF doors (area 0701 XX=84/A4/C4/E4). Next: read the lifted 847A/D0B2/D136/D257/D109/D21C bodies to map exactly which state the scan consumes, then hunt where the engine position integration gains its lead (movement/phase, not the take code itself -- take code ran correctly for the door it matched).
+## Stage 23: the take is identical -- divergence is post-take only (2026-12-12, proven)
+- Mesen rerun (tr-take2, watch 00/01/02/03/50/8f/30/51/53/54/348/57/324/2c + 10-frame snaps) gives HW frame-by-frame: fr14502 348=F0 51=01 2c=08; fr14503 ($00)=$8042 ($30=00 -> [F7AB]=$8042) ($02)=$F9FF $30=02 $51=01 2c=0A; fr14504 $51=00 $8F=41 ($00)=$0700 ($02)=$022F 2c=02 348=10. HW takes the SAME door through the SAME pointer with the SAME FF lane, then clears $51 and sets $8F within ONE frame.
+- Engine D2-instrumented run (engd2, -O2, same tape/ROM): wall 14505 D257 with $30=00 ($00)=$8042 $50=00 ($02)=$F9FF; D0BA opcode $FF at Y=06; LD109 take. Identical take. ROM confirms: bank2 [$8042]=FF F9; bank7 [$FA05]=$FF (opcode) [$FA06]=$02 (area) [$FA07]=$00 ($50).
+- So the STAGE-21 two-doors theory is DEAD: both runs take via ($02)=$F9FF/FF-lane (the $83B7/$F807 in snaps are post-take scratch from the new-area scan, not the take pointer). The $51=01-vs-00 split happens AFTER identical takes.
+- Engine take.log walls 14505-14580: post-take chain is D136->D257->D234->D143->D14C->D0B2->D0B8->LD109 (wall 14505), LCFF2/D000 STA $2C=2 (wall 14506), then NOTHING take-related until wall 14537: CD47 ($30=02) -> CD63 WR $8F=$41 + CCE6 INC $2C (2->3). NO D21C/D22B/C519/C258/D008 anywhere in 14505-14580: the $51 clearer NEVER runs in the engine.
+- Engine $2C=$0A handler = LCFF2: WR $348/WR $420 + JSR C7FD + JSR C578 + STA $2C=2. No transition payload (no clear, no C519, no CD3D). The HW clearer (tracer: D22B at take+2, = take+1 Mesen frames with the +1 offset) runs inside HW's $0A-handler chain, which the engine either skips or exits early.
+- $51 is therefore the park cause candidate (world-state busy flag: movement gated while $51!=0 -- HW clears it, engine doesn't), with $8F=$41 arriving ~32 walls late as a second symptom. NEXT: tracer -w 50/51 + -w 8F runs (this session) name the exact HW clearer PC and its call chain; diff against the engine's LCFF2 path to find the skipped branch.
+## Stage 24: take-unwind fix -- D075 dispatched, Simon walks (2026-12-12)
+- Root cause (proven by tracer edges + ROM bytes, not a phase/state issue): the door
+  take ends in D11B PLA/PLA/RTS. On HW this pops the CFA7->D136 ret and RTS-lands
+  in the NMI chain, SKIPPING the CFAA/E789/CFCE/LCFF2 tail (incl. STA $2C=2). The
+  lift C-returned into CFA7, which double-popped (ate an NMI ret, masked by
+  NMI-S-RESTORE) and ran the spurious tail, clobbering $2C $0A->02. Hence the
+  take+1 NMI dispatched $02->CC9A instead of $0A->D075: D21C ($51 clear) and CD42
+  ($8F=$41) never ran, $51 stuck at 01, Simon parked. Same unwind family as the
+  stage-18 D4DD stair fix.
+- Edge proof (23M-edge tracer run): JSR CFAA->E789, CFF8->C7FD, CFFB->C578 fire ONLY
+  on the D075 frame (fr14505), never on take frames. ROM: CFA7 = JSR D136 / JSR
+  E789; D11B = LDA 00/STA 8E/LDA 0A/STA 2C/PLA/PLA/RTS; D0B8 BEQ D109. HW stack at
+  D11B: [NMI rets..., CFAA] -> PLA/PLA eats CFAA, RTS consumes one NMI ret and runs
+  the NMI tail (C08A/C88A...), exactly what the fixed lift now does.
+- Fix (lift.py, mirrors stage-18 pattern): UNWIND_S_CHECK += {b7_entry_D136,
+  b7_entry_D15B} -> 8 guarded JSR sites (CFA7/D012/D022/D047 x136, CC86/CF45/
+  D061/D0A7 x15B); transparent for balanced callees. Disasm: +84F5 tentry (bank3;
+  D3F6 switches to bank3 before JSR $84F5) -> win_L84F5 case 0x3 auto, new-area
+  code (bank3 $84F5: JSR $8879...) now runs. Rebuild RC=0 ROM-PARITY-OK, trap
+  counts unchanged (109/51/54/24/61).
+- Verified: newarea10 full 18550 traps=0. Take+1 snap fr14524: $30=02, 348=E7->10,
+  $51=00, $8F=41, $57 1->0; then east walk 348 10->21->3F->5D->7B (fr14524-14644),
+  live door tables 02/03=DA/A4->00/07->01/07, scroll FC E3. HW-identical per
+  tr-take2 (Mesen: $51=00 $8F=41 walk 16->128). Old wall-14644 trap (b7_L84F5 stub)
+  resolved by the 84F5 provider; no new traps on any suite tape.
+- NMI-S-RESTORE FF->01@C03C (~58/full run) is PRE-EXISTING (present in pre-fix
+  engd2/engd2b stderr at same signature 60x), not caused by this fix.
+- Full battery post-fix ALL GREEN traps=0 (15 tapes, RC=0): combo 3360,
+  combo_east 4300, combo_west 3360, combo_stairs 4500, combo_unpause 4700,
+  combo_matrix 5800, doorhunt/jovatown/pw_91_20 16050, flamekill 20550,
+  newarea10 18550, nightwatch 40050, doorv1 15000, doorhunt2 26000,
+  doorhunt3 31000. det-x2 MATCH: newarea10, doorv1, combo (sha256 of
+  eng_snap.bin identical across runs).
+- doorhunt3 post-take sample (now walks/ranges/fights): east walk
+  348 10->80 by fr14704, room-X 53 00->F8, transition $2C 03->01->02->03 +
+  $80 refill 00->30 at fr15544 (death/respawn), room 38/01 roam to fr16924+,
+  traps=0. Region-1/2 doors + stairs + rare dispatches (EBC8/EC0D/EC55/EF30,
+  DD10, $30==01->D947) remain the open RE list.

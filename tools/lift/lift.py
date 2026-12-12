@@ -403,7 +403,12 @@ TRAMPOLINE_DATARET = {(3, 0x81C7): 'b3_entry_81E4'}
 # lands 3 levels above 8782, skipping the crouch-store. Lift emulates via
 # S-mismatch early-return at the two outstanding JSR sites; D4DD models the
 # final RTS pop with an extra S+=2 (total S+=6: PLA x4 + RTS).
-UNWIND_S_CHECK = {'b7_entry_D428', 'b7_entry_D470'}
+# D109 take unwind (D11B PLA PLA RTS): HW pops CFA7 ret and RTS-lands in NMI chain,
+# skipping CFAA tail incl STA 2C=2, so 2C=0A survives to take+1 NMI which dispatches
+# D075 (clears 51, sets 8F). Lift C-returned into CFA7, double-popped, ran the
+# spurious tail (2C 0A->02, park). Proven: tracer runs E789-CFF8-C578 only on D075
+# frames, never on take frames. Same S-mismatch mechanism as D4DD.
+UNWIND_S_CHECK = {"b7_entry_D428", "b7_entry_D470", "b7_entry_D136", "b7_entry_D15B"}
 # All cross-function `F(); return;` emissions below are noreturn continuations
 # by construction (6502 JMP / branch-to-entry / consuming-trampoline tailcall).
 # Force real tail calls so the C stack stays flat: plain `F(); return;` relies
