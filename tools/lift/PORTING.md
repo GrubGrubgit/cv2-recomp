@@ -324,3 +324,39 @@ not copied verbatim, because CV2 code shapes differ.
   setup): enemy HP field identity (NOT $324), HP->0 death check, exp award
   observation, per-site spawn-HP values. No vendor changes shipped: no
   verified HP sites, no placeholders.
+## Stage 27: EXP level-up + B>=6 clear live-pinned; vec_0000 completion (2026-12-13)
+- Poke run (POKE 46=99) proved BCD add (0099+3=0102) and L0 threshold /data/data/com.termux/files/usr/bin/sh100:
+  D518 tier=01>00 award, D53A no-clear (B=00), D581 B 0->1 -- then died
+  wall+1 at C5BB ret=EBFA -> (/data/data/com.termux/files/usr/bin/sh000)= -> VECUNK trap (missing vec case).
+- C5BB = JSR-to-table trampoline: pops retaddr as table base, Ath entry ->
+  (/data/data/com.termux/files/usr/bin/sh000)->vec_0000. Site EBF8 (LDA 0;JSR E373;LSR;AND#7, 8 entries):
+  EC28 EC0B EC53 EC28 EC28 EBDB EBC6 EF2E. A=7 -> EF2E (LDA A;JSR C5BB;
+  JMP BEF trampoline-chain site, same family as EBC6/EBDB/EC0B/EC53).
+  Post-JSR bytes never execute (C5BB pops retaddr; RTS returns to pre-JSR
+  caller; lift models JSR-C5BB as musttail tail-call, tails dead) -- so the
+  JMP BEF / table-garbage tails and their _KIL stubs are dead by
+  construction (same family as pre-existing LEC3C_KIL/C1B7_KIL).
+- Fix: tentries prg7 += EBDB EBC6 EC53 EF2E EF3B EF4C EC7C, -= EC03 EC04
+  (table bytes bulk-mined as code: dead garbage-decode, no callers, never in
+  probe logs; removal lets EC0B decode as real entry_EC0B); vec-cv7 0000-7
+  += EBDB EBC6 EC0B EC53 EFD2 EF2E EF3B EF4C EC7C. EF2E nested table @EF33
+  (idx A): EF4C EF3B EC7C EF22 -- all verified ROM code. EBC6/EBDB/EC53
+  are backward trampoline-chain refs (LDA A;JSR C5BB).
+- Trap census new-vs-old TU: +6 -1 = net +5 (61->66, all dead tails:
+  EBC6/EC0B/EC53_KIL + EBC6/EBDB bodies + b7_L3BEF stub; EC04_KIL gone).
+- Clear test needed area-4 tiers: tier=[P+(0>>1)] nibble (even 0 high
+  nibble, odd low), P=word[D5A9+2*0]. Area 0 max tier 6 -> D53A-clear
+  unreachable there (D518 strict >: Z or !C -> LD546 reject). 0=04 poke
+  took genuine CE53 area branch (CMP#4 -> JMP , bank1) -> silent stub
+  trap: bank1  valid code (LDA /data/data/com.termux/files/usr/bin/sh3D8...) in ByteTable A7CA-A9E5.
+  Fix: prg1.tentries += A914 (win_LA914 auto-generated). Clear pinned:
+  POKE 8B:06,30:04,50:04,46:34,47:12 -> tier=0A>06 award 1234+3=1237 ->
+  D53A CLEAR e46=e47=00, traps=0 to wall 18055.
+- Battery on new TU ALL GREEN traps=0 (15 tapes, rc=0): combo 3360,
+  combo_east 4300, combo_west 3360, combo_stairs 4500, combo_unpause 4700,
+  combo_matrix 5800, doorhunt/jovatown/pw_91_20 16050, flamekill 20550,
+  newarea10 18550, nightwatch 40050, doorv1 15000, doorhunt2 26000,
+  doorhunt3 31000. det-x2 MATCH combo/newarea10/doorv1 (snap sha256).
+- ROM-PARITY-OK after each disasm regen. Residual honest traps: C1F1/C20F
+  (C1B9 table, unbounded $18 index, unproven), other tables unobserved
+  entries, $7A>=4 at EF2E nested table, win_ defaults on wrong swbank.
