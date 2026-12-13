@@ -388,3 +388,10 @@ not copied verbatim, because CV2 code shapes differ.
   -> record hp + final hp + screen count + live flags), fixed NODBL set,
   read-only spawn reference table in the CV2 editor, verifier pins incl.
   ROM cross-checks of both live lists (verify-pack-cv2stats.mjs).
+
+## Stage 30: newarea26 VECUNK 8F0B closed (81D0-table A=$42) + preemptive neighbors (2026-12-13)
+- Region sweep (60 tapes newarea*+door*) died on newarea26 at wall 11987 (nmis=11986): C5BB trampoline via CE0B->81AA->JSR 81D0, target 8F0B, no vec_0000 case -> VECUNK. Pinned with an instrumented native TU (fprintf at C5BB dispatch: tgt=8F0B, last of a CC24/CDD5/8970/8F0B cycle).
+- 81D0-table layout confirmed empirically (base = retaddr = site+2, entry A = lo-hi word at base+2A+1): the single table yields all observed landings (A=41/43->8F50, A=42->8F0B, A=45/46/47->83CC). A is $03B4[X] (LDA $03B4,X immediately before JSR).
+- Fix: vec-cv7 0000-1 += 838F 8EE2 8F0B 8F7D (8F0B observed; 8F7D A=44, 838F A=48/49/51, 8EE2 A=40 preemptive -- all have prg1 tentries, valid LDA-$03D8,X dispatch code, existing b1 entries). No disasm change (8F0B already a tentry). Regen: trap census UNCHANGED 109/51/54/24/66 (304).
+- Note: tracer/engine shear at walls 9650-9670 (ndiff 35->280) is a SEPARATE pre-existing path split (tracer walks bank0 C5BB targets CC24/CC9A/CDD5, all in vec; engine path self-consistent to 11992). Mesen oracle agrees with tracer on position-independent state ($1E2 music/sfx pattern byte-exact); Simon-X phase differs (lag-frame counting). Not blocking: engine path traps only on the now-closed 8F0B.
+- Battery on new TU ALL GREEN traps=0 (17 tapes): 16-tape standard set + newarea26 full 14800 (was VECUNK at 11987, now to wall 15144). det-x2 MATCH x3 (combo/doorv1/newarea10 snap sha256).
