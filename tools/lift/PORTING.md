@@ -366,3 +366,25 @@ not copied verbatim, because CV2 code shapes differ.
 - Fix: prg7.tentries += C5FF (regen adds info label entry_C5FF); vec-cv7 0000-7 += C5FF. Disasm rebuild ROM-PARITY-OK all banks + ROM-PARITY-OK. mkpilot rebuilt TU: new case C5FF to b7_entry_C5FF plus split-out C5FF body (BNE to $C605, fallthrough $C601 to $C603...).
 - Trap census UNCHANGED at 304 (109/51/54/24/66): no new honest sites, so no frontend change needed (build_cv2.sh 304 / cv2_vendor.py 303 stand).
 - Verify on new TU: doorw1 rc=0 traps=0 to wall 15082 (was VECUNK at 14347). Full 16-tape battery ALL GREEN rc=0 traps=0: combo 3360, combo_east 4300, combo_west 3360, combo_stairs 4500, combo_unpause 4700, combo_matrix 5800, doorhunt/jovatown/pw_91_20 16050, flamekill 20550, newarea10 18550, nightwatch 40050, doorv1 15000, doorhunt2 26000, doorhunt3 31000, doorw1 15000. det-x2 MATCH on combo, doorv1, newarea10 reruns.
+## Stage 29: per-type spawn HP crawled (static table decode + live proof, 2026-12-13)
+- Spawn records are [x,y,type,hp] quads, FF-terminated, staged by b1_entry_8000:
+  Y=$30<<1; ($00)=word[@0x8192+Y]; Y=$50<<1; ($08)=word[($00)+Y]; Y=$51<<1;
+  ($3D)=word[($08)+Y]. Area 0: ($3D)=0x90AC. Area 2: ($3D)=0x9FE4. Both match
+  live PTR3D hooks exactly; 20/20 live spawns (doorw1 + newarea10) match ROM
+  bytes at list+Y-1/Y (type/hp).
+- Full enumeration (290 ROM-resident lists, areas 0-5; area 6 RAM-staged,
+  area 7 no ROM data, both skipped with notes): 68 (area,type) combos.
+  Table bounds are dense-pointer runs with break-on-first-invalid; the live
+  lists anchor ($50,$51)=(0,0); same-type hp rises with room depth (e.g.
+  area-2 type 03: hp 01 near start, 02 deeper, 0F in late rooms).
+- Doubling rule CORRECTED to code-exact (b1_L810D CMP chain): single, no ASL,
+  if $82==0, $30==1, or type in {21,22,25,26,27,2D,2E,2F,34}; else doubled.
+  (Old note said 28/30 single -- wrong: 0x28-0x2C double, 0x2D-0x2F single,
+  0x30-0x33 double, 0x34 single. Live $82=01 always, so type rule applied.)
+- Bit7-set types (A4-BC) are a variant set (hp up to 0x6A, doubled to D4);
+  814D gates A4 + $82 in nonzero areas -- exact semantics OPEN. Types
+  0x42/0x43/0x44 are transformer types (hit code), hp 00/special.
+- Shipped to frontend: CV2SPAWN table in src/pack/cv2stats.js (per area:type
+  -> record hp + final hp + screen count + live flags), fixed NODBL set,
+  read-only spawn reference table in the CV2 editor, verifier pins incl.
+  ROM cross-checks of both live lists (verify-pack-cv2stats.mjs).
