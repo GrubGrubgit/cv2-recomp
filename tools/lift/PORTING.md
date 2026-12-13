@@ -360,3 +360,9 @@ not copied verbatim, because CV2 code shapes differ.
 - ROM-PARITY-OK after each disasm regen. Residual honest traps: C1F1/C20F
   (C1B9 table, unbounded $18 index, unproven), other tables unobserved
   entries, $7A>=4 at EF2E nested table, win_ defaults on wrong swbank.
+## Stage 28: doorw1 VECUNK C5FF closed, Y-wrap frankenword target (2026-12-13)
+- doorw1 tape (per-type spawn-HP sweep) trapped at wall 14347: VECUNK b7_vec_0000 _v=C5FF, rc=42.
+- Root cause PROVEN, not a divergence: the 81C6 dispatch (b3_entry_81BC) indexes its jump table with Ath=$3D8. At wall 14347 $3D8=FF (DECC store), so entry 255 wraps: Y1=FF reads mem[base+FF]=FF, Y2 wraps to 0 reading mem[base]=C5, giving frankenword target C5FF. Mesen HW oracle shows the SAME $3D8=FF at frame 14345 and sails on: on HW the jump lands mid-function at C5FF (inside the b7_entry_C5EF body: BNE $C605; with flags from the trampoline it falls into $C601+ memset code) and the game continues. The lift had no tentry/vec-case for C5FF, so the engine trapped.
+- Fix: prg7.tentries += C5FF (regen adds info label entry_C5FF); vec-cv7 0000-7 += C5FF. Disasm rebuild ROM-PARITY-OK all banks + ROM-PARITY-OK. mkpilot rebuilt TU: new case C5FF to b7_entry_C5FF plus split-out C5FF body (BNE to $C605, fallthrough $C601 to $C603...).
+- Trap census UNCHANGED at 304 (109/51/54/24/66): no new honest sites, so no frontend change needed (build_cv2.sh 304 / cv2_vendor.py 303 stand).
+- Verify on new TU: doorw1 rc=0 traps=0 to wall 15082 (was VECUNK at 14347). Full 16-tape battery ALL GREEN rc=0 traps=0: combo 3360, combo_east 4300, combo_west 3360, combo_stairs 4500, combo_unpause 4700, combo_matrix 5800, doorhunt/jovatown/pw_91_20 16050, flamekill 20550, newarea10 18550, nightwatch 40050, doorv1 15000, doorhunt2 26000, doorhunt3 31000, doorw1 15000. det-x2 MATCH on combo, doorv1, newarea10 reruns.
