@@ -412,3 +412,11 @@ not copied verbatim, because CV2 code shapes differ.
 - Fix (vec-cv7: 0000-7 += C1F1 C20F C3CB C424 C436 C43D; 0000-4 += ADB6 AE24 ADC6 ADD6 AE02 AEE1). Regen census 304 -> 309 (+5 honest bank4<->bank7 cross-bank win_L wrappers, same honesty class as existing win_ stubs).
 - Battery on new TU ALL GREEN traps=0 (17 tapes) + driveC full 46500 (was VECUNK at 36867, now clean) + det-x2 MATCH x3.
 - Open: 9650-9670 shear (unchanged); C1BC C409/C411, AAA8 idx0-3,5, D841-0A/9686, DAB3/DB0F, D9A0 (all unobserved indices).
+## Stage 33: a02r07 re-entry cascade closed (A3E8 bank1 + 8E1C bank1 site-0008 + CD7C bank7) (2026-12-14)
+- Round-trip a02r07<->town03 proven deathless (west take w17856 X=0F s51=FF -> town03 s30=00 s50=03 spawn E9; east take-back w17923 X=F0 s51=01 -> a02r07 s30=02 s50=07 spawn X=10; 67w). Holding take direction too long walks into town03 pit (death Y=FB hp00 exp wipe, area00 rule) -- autopilot releases promptly.
+- 2nd entry to a02r07 trapped at +35w (w17958): VECUNK b7_vec_0000 _v=A3E8 nmi_pc=C5D6. A3E8 = bank1 LDA-$03D8,X dispatch family (bytes BD D8 03, same as 81C6/81D0). Fix: prg1.tentries += A3E8; vec-cv7 0000-1 += A3E8.
+- Next trap at +99w (w18022): VECUNK b1_vec_0008 _v=8E1C. 8E1C = bank1 small routine (bytes 06 00 26 01 60...). Fix: prg1.tentries += 8E1C; vec-cv1 0008-1 += 8E1C (site 0008 previously only target 0008).
+- Tier6 path trap (pocket02 room-load): TRAP-DURING-RUN w17632 ENDTRAP b7_LA767 nmi_pc=CD7C. CD7C = bank7 JMP $A767 (bytes 4C 67 A7). Fix: prg7.tentries += CD7C; vec-cv7 0000-7 += CD7C.
+- Disasm regens ROM-PARITY-OK (both tentries). mkpilot census UNCHANGED 109/51/54/29/66 (309, matches stage-32). Note: lift emits duplicate b7_entry_D96F trap stub alongside the real used fn; removed the stub line in the committed combined.c snapshot (real fn kept) so the TU compiles.
+- Battery on new TU: f207u round-trip (was VECUNK A3E8 at 17958) now clean to 19500 traps=0 (take-back + east walk; end-of-tape death hp00/lives00 is tape overrun holding Right into enemies, not a trap). f207t/f207e farm proof still green.
+- Open: natural a02r07 re-entry spawns 5D/5E ground types (vs force-entry 66/0F aerials); flame-37 + whips both miss (Y-mismatch suspected, touch hits land) -- jump-attack or other tier5 rooms next; CD7C pocket02 path untested past lift; 9650-9670 shear unchanged.
