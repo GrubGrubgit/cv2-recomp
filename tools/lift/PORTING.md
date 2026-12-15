@@ -433,3 +433,33 @@ not copied verbatim, because CV2 code shapes differ.
 - (03,00) recon: orb AWARD proven live (forced natural-field 8C at Simon -> exp +9, hp untouched), consistent with static tier 6 (D5C4). Room: enemies slot6 type 0x1E X=40 + slot7 type 0x38 X=80; pit at X~80 east (fall Y=FB -> 0000 death room); spawn F0 lands safe at X=2C (west of pit) with zero input. West-side farm STERILE: flame thrown from X=2C kills nothing in 1500w (1E/38 hold at 40/80 and never approach; Simon takes 0 damage over the full 28k-wall stay, exp flat). East-side (pit crossing) untested. Natural entry stays blocked ($8F gate); force-entry only.
 - Farm status: a02r07 PJ27 champion stands (settle50/WAIT135, 15c/13p; finer grid settle 30/40/45/48/52/55/60/90 + WAIT 95-275 ALL <= champion; lives-math cap ~0063 re-confirmed). 1B-hazard forensics closed: w3d8=06/f4f8=40 is VICTIM state (Simon hurt/knockback + 64-wall invuln countdown), not an attacker signature; platjump west flight is FIXED-ARC (jump-hold duration irrelevant, identical drops at identical walls); platform top is crossed by own flame (39,AF) so walk-off exits get hit there; landing +-1px around the platform west edge (0x39 ground-safe vs 0x3A platform-catch) decides the platform lottery. 8 dodge variants (PJ35-42: cut/brake/short-hop/walk-off/east-takeoff/land-brake/drift/period) all <= PJ27.
 - Open: (03,00) east-side farm (pit jump + 1E/38 contact damage unknown); (02,08)/(00,06) still unreachable; heal/lives mechanics none found; 9650-9670 shear unchanged. Shipped wasm/vendor gates unchanged (313/312, pilot-only stage).
+## Stage 36: shop-cascade ECC7/ED4A/EE2A/EF1E closed (vec-only), battery 18/18 (2026-12-15)
+- Richbuy tape died on the shop route: VECUNK chain ECC7 -> ED4A -> EE2A -> EF1E (all bank7 genuine code; tentries preexisted from earlier sweeps, vec-only fix). ECC7 = shop menu/price display (bytes 20 80 EF = JSR $EF80 ...); EF1E = JMP EF7A tail (heal EBE0-table[5] route = SHOP -- heal-avenue context, no natural trigger outside shops).
+- Fix: vec-cv7 0000-7 += ECC7 ED4A EE2A EF1E. No disasm change. mkpilot census UNCHANGED 314. Disasm regens ROM-PARITY-OK.
+- Battery on new TU (mkcombo + gcc -O0, engVerifyECC7): 18/18 traps=0 (17-tape standard set + richbuy 16000, was VECUNK on old TU).
+- Open: 9650-9670 shear unchanged; C1BC C409/C411, AAA8 idx0-3,5, D841-0A/9686, DAB3/DB0F, D9A0 (all unobserved indices).
+
+## Stage 37: A185 VECUNK closed (take-tracer west-chain scout) (2026-12-15)
+- Take-tracer (force area00 s30=00 s50=00 + west sweep -> NATURAL a02r07 entry proven: TAKE-FIRED r=0000 s51=FF base=F9FF Y=03 dest=0207 @17823, bank7 record FF 02 07; natural spawns = type 0x06 patrols) died at wall 19502: VECUNK b7_vec_0000 _v=A185 (bank1 LDA-$03D8,X dispatch family, bytes BD D8 03 ...).
+- Fix: prg1.tentries += A185 (+prg1_auto.info Code range $A185-$A374); vec-cv7 0000-1 += A185. 125-fn subtree all verified real ROM code. Disasm regen ROM-PARITY-OK. mkpilot census 314 -> 311.
+- Verification: tracer rerun past 19502 clean (next trap A367 @23255, take_trace5.log).
+- Open: same as stage 36.
+
+## Stage 38: A367 VECUNK closed (2026-12-15)
+- Same tracer died at wall 23255: VECUNK b7_vec_0000 _v=A367 (bank1 genuine code, bytes 20 85 08 = JSR $0885 ...). 6-fn subtree all verified real.
+- Fix: prg1.tentries += A367; vec-cv7 0000-1 += A367. Regen ROM-PARITY-OK. Census 311 unchanged (take_trace6.log next).
+- Verification: rerun past 23255 clean (next trap A37B @23256).
+- Open: same as stage 36.
+
+## Stage 39: A37B VECUNK closed (2026-12-15)
+- Same tracer died at wall 23256: VECUNK b7_vec_0000 _v=A37B (bank1 AI-reader family: LDA $1D / LDY $0456,X). 5-fn subtree all verified real.
+- Fix: prg1.tentries += A37B; vec-cv7 0000-1 += A37B. Regen ROM-PARITY-OK. Census 311 -> 313.
+- Verification: rerun past 23256 clean (next trap A3A0 @23282, take_trace7.log).
+- Open: same as stage 36.
+
+## Stage 40: A3A0 + A3BE cascade closed (2026-12-15)
+- Same tracer died at wall 23282: VECUNK b7_vec_0000 _v=A3A0 (bank1 LDA-$03D8,X dispatch family: BD D8 03 ..., JSR E010 + LDA $03C6,X subtree); with A3A0 closed, died next wall 23283: VECUNK b7_vec_0000 _v=A3BE (bank1 AI-reader family: LDA $0468,X / LDA $1D). Both verified real ROM code.
+- Fix: prg1.tentries += A3A0 A3BE (+prg1_auto.info); vec-cv7 0000-1 += A3A0 A3BE. Regen ROM-PARITY-OK (all banks). Census 313 final (109/55/54/29/66).
+- Verification: tracer past 23283 clean; full 17-tape battery on final TU (mkcombo + gcc -O0, eng_batt_final: 16-tape standard set through doorw1 15082 + a02r07 round-trip f207u 19500) ALL GREEN traps=0 rc=0; farm probe series throw16-throw20 (~130k walls) traps=0 throughout.
+- Farm verdict (a02r07 natural 06-patrol room, throw-gated $2C==03 + grounded-throw + flame-hug + sniper variants): exactly ONE productive phase (throw16 visit-1: flame 9F + hug [98,A8], 2 kills +6 exp same-wall collect, cost 1 death + 18hp). All other geometries 0 kills: walking patrols cross the flame between 32-wall hit-tests unharmed (E9-hold: patrols reach Simon at DC, 11px from flame, and never die -- SLOTDIED+$2E forensics over 26000w: 06-vacations on ODD $2E (0B/BD/13) with ZERO orb spawns = despawns, not fade-kills); only linger-to-attack overlap kills (~200-300w) while trading ~4 hits. Drops fade 50% ($2E EVEN). No-heal/no-lives-gain (proven) caps yield at ~4 orbs/run vs 31 needed for L2 (0600->0102). L2 via a02r07 farm: BLOCKED. Pocket PJ27 cap ~0063 stands. West chain closed (0204-west self-loops, no take out).
+- Open: same unobserved-index list as stage 36.
