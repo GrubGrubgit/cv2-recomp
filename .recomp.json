@@ -1,0 +1,21 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Castlevania II: Simon's Quest",
+  "wikidata": "Q2321832",
+  "system": "NES",
+  "type": "recomp",
+  "original": {
+    "region": "USA",
+    "sha1": "d6b96fd98ae480c694a103fe9a5d7d84eeafb6f7"
+  },
+  "status": "paused",
+  "toolchain": "bespoke Python lift toolchain (in-repo tools/lift + mk*.py generators)",
+  "approach": "Static recompilation of the USA ROM (MMC1) to C, census-driven, toward full-game 1:1 parity",
+  "maintainers": [
+    {
+      "name": "grawprog",
+      "link": "https://github.com/GrubGrubgit"
+    }
+  ],
+  "notes": "Early-stage recomp: generated C engine covers the first areas (census 313) and passes Mesen-oracle batteries, but is not yet a playable full game. Currently paused while the Sunsoft trio (Blaster Master / Fester's Quest / Journey to Silius) web frontend ships; CV2 resumes after."
+}
